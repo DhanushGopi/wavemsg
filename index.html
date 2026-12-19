@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Air Wave — Velocity-Locked POV</title>
+<meta name="claude:search" content="Air Wave is a phone web app that paints a short glowing message in mid-air when you wave the phone side to side, like the Nokia 3220 Wave Message shell. You type a message, pick an LED colour and swing mode, then launch a full-screen black stage with a 12-LED strip. It has motion-sensor, auto-sweep and touch-drag modes, a live debug HUD and a persistence-of-vision, light-writing look.">
+<meta name="theme-color" content="#050507">
 <style>
   :root {
     --bg: #050507;
@@ -14,872 +16,684 @@
     --muted: #9ca3af;
     --accent: #ff6a00;
     --accent-glow: rgba(255, 106, 0, 0.35);
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
     --radius: 14px;
+    --led: 24px;
   }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; overflow-x: hidden; }
+  button { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
+  /* ── SETUP ── */
+  #setup-screen { max-width: 480px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 18px max(36px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+  .brand h1 span { color: var(--accent); }
+  .brand p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .badge { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .label-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .label-row .val { color: var(--text); font-variant-numeric: tabular-nums; }
+  .sub { font-size: 0.7rem; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+  input[type="text"] { width: 100%; background: #000; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: #fff; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; outline: none; user-select: text; -webkit-user-select: text; }
+  input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .symbols { display: flex; gap: 8px; }
+  .sym-btn { flex: 1; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 0; font-size: 1rem; cursor: pointer; transition: transform 0.1s, border-color 0.15s; }
+  .sym-btn:active { transform: scale(0.95); border-color: var(--accent); }
+  #preview-wrap { background: #000; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; justify-content: center; align-items: center; min-height: 76px; overflow: hidden; }
+  #preview-canvas { width: 100%; height: 54px; display: block; }
+  #guide { font-size: 0.74rem; line-height: 1.45; color: var(--muted); border-left: 3px solid var(--border); padding-left: 10px; }
+  #guide b { color: var(--text); }
+  #guide.good { border-color: var(--good); } #guide.ok { border-color: var(--warn); } #guide.slow { border-color: var(--bad); }
+  .colors { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+  .swatch.active { border-color: #fff; transform: scale(1.1); }
+  .segmented { display: flex; background: #000; border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg-btn { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 0.78rem; font-weight: 600; padding: 9px 6px; border-radius: 7px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .seg-btn.active { background: var(--surface-2); color: #fff; }
+  .slider-group { display: flex; flex-direction: column; gap: 6px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; gap: 12px; }
+  .toggle-row small { display: block; color: var(--muted); font-size: 0.7rem; margin-top: 2px; }
+  .switch { position: relative; flex: none; width: 44px; height: 24px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: background 0.2s; }
+  .switch.on { background: var(--accent); border-color: var(--accent); }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
+  .switch.on::after { transform: translateX(20px); }
+  details.card > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after { content: "＋"; color: var(--accent); font-size: 1rem; }
+  details.card[open] > summary::after { content: "－"; }
+  details.card[open] > summary { margin-bottom: 2px; }
+  #launch-btn { width: 100%; padding: 16px; border: none; border-radius: var(--radius); background: var(--accent); color: #000; font-size: 1rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 8px 24px var(--accent-glow); transition: transform 0.1s, filter 0.15s; }
+  #launch-btn:active { transform: scale(0.98); filter: brightness(0.92); }
+  .tip { font-size: 0.74rem; color: var(--muted); line-height: 1.45; text-align: center; }
+  .tip strong { color: var(--text); }
+  #status { display: none; font-size: 0.78rem; line-height: 1.4; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--warn); color: var(--warn); background: rgba(251,191,36,0.08); }
+  #status.show { display: block; }
+  #frame-note { display: none; font-size: 0.74rem; line-height: 1.45; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); background: var(--surface); }
+  #frame-note.show { display: block; }
+  #frame-note b { color: var(--text); }
 
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100dvh;
-    overflow-x: hidden;
-  }
-
-  /* ── SETUP SCREEN ── */
-  #setup-screen {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 20px 18px 36px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .brand h1 {
-    font-size: 1.35rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .brand h1 span {
-    color: var(--accent);
-  }
-
-  .brand p {
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-
-  .badge {
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--accent);
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-  }
-
-  .label-row .val {
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-  }
-
-  input[type="text"] {
-    width: 100%;
-    background: #000;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 14px;
-    color: #fff;
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    outline: none;
-    user-select: text;
-  }
-
-  input[type="text"]:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-glow);
-  }
-
-  .symbols {
-    display: flex;
-    gap: 8px;
-  }
-
-  .sym-btn {
-    flex: 1;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 8px;
-    padding: 8px 0;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: transform 0.1s, border-color 0.15s;
-  }
-
-  .sym-btn:active {
-    transform: scale(0.95);
-    border-color: var(--accent);
-  }
-
-  #preview-wrap {
-    background: #000;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 76px;
-    overflow: hidden;
-  }
-
-  #preview-canvas {
-    width: 100%;
-    height: 54px;
-    display: block;
-    image-rendering: pixelated;
-  }
-
-  .colors {
-    display: flex;
-    gap: 10px;
-  }
-
-  .swatch {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-    transition: transform 0.15s, border-color 0.15s;
-  }
-
-  .swatch.active {
-    border-color: #fff;
-    transform: scale(1.1);
-  }
-
-  .segmented {
-    display: flex;
-    background: #000;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 3px;
-    gap: 3px;
-  }
-
-  .seg-btn {
-    flex: 1;
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 9px 6px;
-    border-radius: 7px;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-
-  .seg-btn.active {
-    background: var(--surface-2);
-    color: #fff;
-  }
-
-  .slider-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  input[type="range"] {
-    width: 100%;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-
-  .toggle-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.85rem;
-  }
-
-  .switch {
-    position: relative;
-    width: 44px;
-    height: 24px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-
-  .switch.on {
-    background: var(--accent);
-    border-color: var(--accent);
-  }
-
-  .switch::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    background: #fff;
-    border-radius: 50%;
-    transition: transform 0.2s;
-  }
-
-  .switch.on::after {
-    transform: translateX(20px);
-  }
-
-  #launch-btn {
-    width: 100%;
-    padding: 16px;
-    border: none;
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: #000;
-    font-size: 1rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: 0 8px 24px var(--accent-glow);
-    transition: transform 0.1s, filter 0.15s;
-  }
-
-  #launch-btn:active {
-    transform: scale(0.98);
-    filter: brightness(0.92);
-  }
-
-  .tip {
-    font-size: 0.74rem;
-    color: var(--muted);
-    line-height: 1.45;
-    text-align: center;
-  }
-
-  /* ── FULLSCREEN POV STAGE ── */
-  #pov-stage {
-    position: fixed;
-    inset: 0;
-    background: #000000;
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 9999;
-    touch-action: none;
-  }
-
-  #pov-stage.active {
-    display: flex;
-  }
-
-  #pov-strip {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    height: 92vh;
-    width: 44px;
-    padding: 10px 0;
-  }
-
-  .led-dot {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #000000;
-    will-change: background-color, box-shadow;
-  }
-
-  #close-pov {
-    position: fixed;
-    top: 14px;
-    right: 14px;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(20, 20, 20, 0.45);
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 1rem;
-    cursor: pointer;
-    z-index: 10001;
-  }
-
-  #debug-hud {
-    position: fixed;
-    top: 14px;
-    left: 14px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    line-height: 1.5;
-    color: rgba(255, 255, 255, 0.55);
-    background: rgba(0, 0, 0, 0.65);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 8px 10px;
-    border-radius: 8px;
-    pointer-events: none;
-    z-index: 10000;
-    display: none;
-  }
-
-  #debug-hud.visible {
-    display: block;
-  }
+  /* ── POV STAGE ── */
+  #pov-stage { position: fixed; inset: 0; background: #000; display: none; justify-content: center; align-items: center; z-index: 9999; touch-action: none; }
+  #pov-stage.active { display: flex; }
+  #pov-strip { display: flex; flex-direction: column; justify-content: space-between; align-items: center; height: 92vh; height: 92dvh; width: calc(var(--led) + 20px); padding: 10px 0; }
+  .led-dot { width: var(--led); height: var(--led); border-radius: 50%; background: #000; will-change: background-color, box-shadow; }
+  #close-pov { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: rgba(20,20,20,0.45); color: rgba(255,255,255,0.55); font-size: 1rem; cursor: pointer; z-index: 10001; }
+  #debug-hud { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.5; color: rgba(255,255,255,0.55); background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.1); padding: 8px 10px; border-radius: 8px; pointer-events: none; z-index: 10000; display: none; white-space: pre; }
+  #debug-hud.visible { display: block; }
+  #stage-note { position: fixed; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; font-size: 12px; color: rgba(255,255,255,0.45); z-index: 10000; pointer-events: none; transition: opacity 0.8s; padding: 0 24px; line-height: 1.4; }
+  #stage-note.hide { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
-  <!-- SETUP UI -->
-  <main id="setup-screen">
-    <header>
-      <div class="brand">
-        <h1>Air <span>Wave</span></h1>
-        <p>Velocity-Locked Smartphone POV Engine</p>
-      </div>
-      <span class="badge">12-LED</span>
-    </header>
+<main id="setup-screen">
+  <header>
+    <div class="brand">
+      <h1>Air <span>Wave</span></h1>
+      <p>Velocity-Locked Smartphone POV Engine</p>
+    </div>
+    <span class="badge">12-LED</span>
+  </header>
 
-    <section class="card">
-      <div class="label-row">
-        <span>Message</span>
-        <span class="val"><span id="char-count">7</span> / 16</span>
-      </div>
-      <input id="msg-input" type="text" maxlength="16" value="HELLO ♥" placeholder="TYPE MESSAGE..." autocomplete="off">
-      <div class="symbols">
-        <button class="sym-btn" data-sym="♥" aria-label="Heart">♥</button>
-        <button class="sym-btn" data-sym="☺" aria-label="Smile">☺</button>
-        <button class="sym-btn" data-sym="★" aria-label="Star">★</button>
-        <button class="sym-btn" data-sym="♪" aria-label="Music">♪</button>
-      </div>
-      <div id="preview-wrap">
-        <canvas id="preview-canvas"></canvas>
-      </div>
-    </section>
+  <div id="frame-note"><b>Embedded view detected.</b> Browsers block phone motion sensors inside embedded frames, so <b>Physical Sensor</b> will fall back to Auto-Sweep here. Open this page directly over HTTPS on your phone for real waving. <b>Auto-Sweep</b> and <b>Touch Drag</b> work everywhere.</div>
 
-    <section class="card">
-      <div class="label-row"><span>LED Color</span></div>
-      <div class="colors" id="color-picker">
-        <button class="swatch active" data-color="#ff6a00" style="background:#ff6a00" aria-label="Nokia Orange"></button>
-        <button class="swatch" data-color="#00e5ff" style="background:#00e5ff" aria-label="Cyan"></button>
-        <button class="swatch" data-color="#00ff66" style="background:#00ff66" aria-label="Green"></button>
-        <button class="swatch" data-color="#ff1744" style="background:#ff1744" aria-label="Red"></button>
-        <button class="swatch" data-color="#ffea00" style="background:#ffea00" aria-label="Yellow"></button>
-        <button class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
-      </div>
+  <section class="card">
+    <div class="label-row"><span>Message</span><span class="val"><span id="char-count">4</span> / 16</span></div>
+    <input id="msg-input" type="text" maxlength="16" value="HI ♥" placeholder="TYPE MESSAGE..." autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Message">
+    <div class="symbols">
+      <button class="sym-btn" data-sym="♥" aria-label="Heart">♥</button>
+      <button class="sym-btn" data-sym="☺" aria-label="Smile">☺</button>
+      <button class="sym-btn" data-sym="★" aria-label="Star">★</button>
+      <button class="sym-btn" data-sym="♪" aria-label="Music">♪</button>
+      <button class="sym-btn" data-sym="→" aria-label="Arrow">→</button>
+    </div>
+    <div id="preview-wrap"><canvas id="preview-canvas" aria-label="LED preview"></canvas></div>
+    <div id="guide"></div>
+  </section>
 
-      <div class="label-row" style="margin-top:4px;"><span>Trigger Mode</span></div>
-      <div class="segmented" id="mode-seg">
-        <button class="seg-btn active" data-mode="sensor">Physical Sensor</button>
-        <button class="seg-btn" data-mode="auto">Auto-Sweep</button>
-      </div>
+  <section class="card">
+    <div class="label-row"><span>LED Color</span></div>
+    <div class="colors" id="color-picker">
+      <button class="swatch active" data-color="#ff6a00" style="background:#ff6a00" aria-label="Nokia Orange"></button>
+      <button class="swatch" data-color="#00e5ff" style="background:#00e5ff" aria-label="Cyan"></button>
+      <button class="swatch" data-color="#00ff66" style="background:#00ff66" aria-label="Green"></button>
+      <button class="swatch" data-color="#ff1744" style="background:#ff1744" aria-label="Red"></button>
+      <button class="swatch" data-color="#ffea00" style="background:#ffea00" aria-label="Yellow"></button>
+      <button class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
+    </div>
+    <div class="label-row" style="margin-top:4px;"><span>Trigger Mode</span></div>
+    <div class="segmented" id="mode-seg">
+      <button class="seg-btn active" data-mode="sensor">Physical Sensor</button>
+      <button class="seg-btn" data-mode="auto">Auto-Sweep</button>
+      <button class="seg-btn" data-mode="drag">Touch Drag</button>
+    </div>
+    <div class="label-row" style="margin-top:4px;"><span>Direction Mode</span></div>
+    <div class="segmented" id="dir-seg">
+      <button class="seg-btn active" data-dir="bidi">Bidirectional</button>
+      <button class="seg-btn" data-dir="oneway">One-Way Only</button>
+    </div>
+  </section>
 
-      <div class="label-row" style="margin-top:4px;"><span>Direction Mode</span></div>
-      <div class="segmented" id="dir-seg">
-        <button class="seg-btn active" data-dir="bidi">Bidirectional</button>
-        <button class="seg-btn" data-dir="oneway">One-Way Only</button>
-      </div>
-    </section>
+  <section class="card">
+    <div class="slider-group">
+      <div class="label-row"><span>Swing Sensitivity</span><span class="val" id="sens-val">2.4x</span></div>
+      <input id="sens-slider" type="range" min="0.8" max="5.0" step="0.1" value="2.4" aria-label="Swing sensitivity">
+      <span class="sub">Higher triggers on gentler waves. Lower if hand tremor causes false triggers.</span>
+    </div>
+    <div class="slider-group">
+      <div class="label-row"><span>Friction / Damping</span><span class="val" id="damp-val">0.90</span></div>
+      <input id="damp-slider" type="range" min="0.80" max="0.98" step="0.01" value="0.90" aria-label="Friction and damping">
+      <span class="sub">Higher smooths the sensor harder: steadier, but a little more lag.</span>
+    </div>
+    <div class="slider-group" id="auto-speed-wrap" style="display:none;">
+      <div class="label-row"><span>Auto-Sweep Speed</span><span class="val" id="speed-val">420 ms</span></div>
+      <input id="speed-slider" type="range" min="180" max="900" step="20" value="420" aria-label="Auto-sweep stroke duration">
+    </div>
+    <div class="toggle-row">
+      <span>Show Live Debug HUD</span>
+      <button id="hud-toggle" class="switch on" role="switch" aria-checked="true" aria-label="Show live debug HUD"></button>
+    </div>
+  </section>
 
-    <section class="card">
-      <div class="slider-group">
-        <div class="label-row">
-          <span>Swing Sensitivity</span>
-          <span class="val" id="sens-val">2.4x</span>
-        </div>
-        <input id="sens-slider" type="range" min="0.8" max="5.0" step="0.1" value="2.4">
-      </div>
+  <details class="card">
+    <summary>Advanced</summary>
+    <div class="label-row"><span>Column timing</span></div>
+    <div class="segmented" id="map-seg">
+      <button class="seg-btn active" data-map="pos">Position-locked</button>
+      <button class="seg-btn" data-map="even">Even time</button>
+    </div>
+    <div class="label-row" style="margin-top:2px;"><span>Letter height</span></div>
+    <div class="segmented" id="font-seg">
+      <button class="seg-btn active" data-font="tall">Tall (12 LED)</button>
+      <button class="seg-btn" data-font="normal">Classic (7 LED)</button>
+    </div>
+    <div class="slider-group">
+      <div class="label-row"><span>Message width on swing</span><span class="val" id="span-val">90%</span></div>
+      <input id="span-slider" type="range" min="50" max="98" step="1" value="90" aria-label="Message width on swing">
+      <span class="sub">Share of each stroke used for the text. The ends of a swing are slow and smear.</span>
+    </div>
+    <div class="slider-group">
+      <div class="label-row"><span>Timing offset</span><span class="val" id="off-val">0 ms</span></div>
+      <input id="off-slider" type="range" min="-120" max="120" step="5" value="0" aria-label="Timing offset in milliseconds">
+      <span class="sub">If words look shifted or doubled when waving, nudge this until they line up.</span>
+    </div>
+    <div class="slider-group">
+      <div class="label-row"><span>LED size</span><span class="val" id="led-val">24 px</span></div>
+      <input id="led-slider" type="range" min="14" max="44" step="2" value="24" aria-label="LED size">
+    </div>
+    <div class="toggle-row">
+      <div>Mirror text<small>Turn on if the message reads backwards in the air.</small></div>
+      <button id="mirror-toggle" class="switch" role="switch" aria-checked="false" aria-label="Mirror text"></button>
+    </div>
+    <button class="sym-btn" id="reset-btn" style="flex:none;padding:10px 0;">Reset all settings</button>
+  </details>
 
-      <div class="slider-group">
-        <div class="label-row">
-          <span>Friction / Damping</span>
-          <span class="val" id="damp-val">0.90</span>
-        </div>
-        <input id="damp-slider" type="range" min="0.80" max="0.98" step="0.01" value="0.90">
-      </div>
+  <div id="status" role="status"></div>
+  <button id="launch-btn">Launch Air Wave</button>
 
-      <div class="slider-group" id="auto-speed-wrap" style="display:none;">
-        <div class="label-row">
-          <span>Auto-Sweep Speed</span>
-          <span class="val" id="speed-val">420 ms</span>
-        </div>
-        <input id="speed-slider" type="range" min="180" max="900" step="20" value="420">
-      </div>
+  <p class="tip">
+    Set screen brightness to <strong>100%</strong>, turn off the room lights, hold the phone upright and wave it smoothly side to side.
+    Double-tap anywhere or press <strong>✕</strong> to exit.
+  </p>
+</main>
 
-      <div class="toggle-row" style="margin-top:4px;">
-        <span>Show Live Debug HUD</span>
-        <div id="hud-toggle" class="switch on" role="switch" aria-checked="true"></div>
-      </div>
-    </section>
+<div id="pov-stage" aria-label="Air Wave stage">
+  <div id="debug-hud"></div>
+  <button id="close-pov" aria-label="Close">✕</button>
+  <div id="pov-strip"></div>
+  <div id="stage-note"></div>
+</div>
 
-    <button id="launch-btn">Launch Air Wave</button>
+<!-- CORE: font, column builder, stroke engine. No DOM access, so it can be tested headless. -->
+<script id="core">
+(function (root) {
+  var ROWS = 12;
 
-    <p class="tip">
-      Set screen brightness to <strong>100%</strong>, turn off room lights, and wave your phone smoothly side-to-side.
-      Double-tap anywhere or press <strong>✕</strong> to exit.
-    </p>
-  </main>
-
-  <!-- FULLSCREEN OLED POV STAGE -->
-  <div id="pov-stage">
-    <div id="debug-hud"></div>
-    <button id="close-pov" aria-label="Close">✕</button>
-    <div id="pov-strip"></div>
-  </div>
-
-<script>
-(() => {
-  // ── 12-ROW BITMAP FONT (5x7 glyphs centered vertically inside 12 LEDs) ──
-  const ROWS = 12;
-  const GLYPHS = {
-    ' ': [0,0,0],
-    'A': [0x01e,0x050,0x090,0x050,0x01e],
-    'B': [0x0fe,0x092,0x092,0x092,0x06c],
-    'C': [0x07c,0x082,0x082,0x082,0x044],
-    'D': [0x0fe,0x082,0x082,0x044,0x038],
-    'E': [0x0fe,0x092,0x092,0x092,0x082],
-    'F': [0x0fe,0x090,0x090,0x090,0x080],
-    'G': [0x07c,0x082,0x092,0x092,0x05c],
-    'H': [0x0fe,0x010,0x010,0x010,0x0fe],
-    'I': [0x082,0x082,0x0fe,0x082,0x082],
-    'J': [0x004,0x002,0x082,0x0fc,0x080],
-    'K': [0x0fe,0x010,0x028,0x044,0x082],
-    'L': [0x0fe,0x002,0x002,0x002,0x002],
-    'M': [0x0fe,0x040,0x020,0x040,0x0fe],
-    'N': [0x0fe,0x040,0x020,0x010,0x0fe],
-    'O': [0x07c,0x082,0x082,0x082,0x07c],
-    'P': [0x0fe,0x090,0x090,0x090,0x060],
-    'Q': [0x07c,0x082,0x08a,0x084,0x07a],
-    'R': [0x0fe,0x090,0x098,0x094,0x062],
-    'S': [0x064,0x092,0x092,0x092,0x04c],
-    'T': [0x080,0x080,0x0fe,0x080,0x080],
-    'U': [0x0fc,0x002,0x002,0x002,0x0fc],
-    'V': [0x0f8,0x004,0x002,0x004,0x0f8],
-    'W': [0x0fc,0x002,0x01c,0x002,0x0fc],
-    'X': [0x0c6,0x028,0x010,0x028,0x0c6],
-    'Y': [0x0c0,0x020,0x01e,0x020,0x0c0],
-    'Z': [0x086,0x08a,0x092,0x0a2,0x0c2],
-    '0': [0x07c,0x08a,0x092,0x0a2,0x07c],
-    '1': [0x000,0x042,0x0fe,0x002,0x000],
-    '2': [0x042,0x086,0x08a,0x092,0x062],
-    '3': [0x084,0x082,0x0a2,0x0d2,0x08c],
-    '4': [0x018,0x028,0x048,0x0fe,0x008],
-    '5': [0x0e4,0x0a2,0x0a2,0x0a2,0x09c],
-    '6': [0x03c,0x052,0x092,0x092,0x00c],
-    '7': [0x080,0x08e,0x090,0x0a0,0x0c0],
-    '8': [0x06c,0x092,0x092,0x092,0x06c],
-    '9': [0x060,0x092,0x092,0x094,0x078],
-    '!': [0x000,0x000,0x0fa,0x000,0x000],
-    '?': [0x040,0x080,0x08a,0x090,0x060],
-    '.': [0x000,0x006,0x006,0x000,0x000],
-    ',': [0x000,0x001,0x006,0x000,0x000],
-    '-': [0x010,0x010,0x010,0x010,0x010],
-    '+': [0x010,0x010,0x07c,0x010,0x010],
-    ':': [0x000,0x036,0x036,0x000,0x000],
-    '/': [0x002,0x004,0x018,0x020,0x040],
-    '♥': [0x070,0x0f8,0x07c,0x03e,0x07c,0x0f8,0x070],
-    '☺': [0x07c,0x082,0x0a9,0x085,0x085,0x0a9,0x082,0x07c],
-    '★': [0x010,0x018,0x07e,0x03c,0x07e,0x018,0x010],
-    '♪': [0x006,0x00f,0x006,0x0fe,0x060,0x030,0x018]
+  // 5x7 pixel font, one string per glyph: rows separated by "|", "#" = lit LED.
+  var FONT = {
+    'A': '.###.|#...#|#...#|#####|#...#|#...#|#...#',
+    'B': '####.|#...#|#...#|####.|#...#|#...#|####.',
+    'C': '.###.|#...#|#....|#....|#....|#...#|.###.',
+    'D': '####.|#...#|#...#|#...#|#...#|#...#|####.',
+    'E': '#####|#....|#....|####.|#....|#....|#####',
+    'F': '#####|#....|#....|####.|#....|#....|#....',
+    'G': '.###.|#...#|#....|#.###|#...#|#...#|.###.',
+    'H': '#...#|#...#|#...#|#####|#...#|#...#|#...#',
+    'I': '###|.#.|.#.|.#.|.#.|.#.|###',
+    'J': '..###|....#|....#|....#|....#|#...#|.###.',
+    'K': '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#',
+    'L': '#....|#....|#....|#....|#....|#....|#####',
+    'M': '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#',
+    'N': '#...#|##..#|#.#.#|#..##|#...#|#...#|#...#',
+    'O': '.###.|#...#|#...#|#...#|#...#|#...#|.###.',
+    'P': '####.|#...#|#...#|####.|#....|#....|#....',
+    'Q': '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#',
+    'R': '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
+    'S': '.####|#....|#....|.###.|....#|....#|####.',
+    'T': '#####|..#..|..#..|..#..|..#..|..#..|..#..',
+    'U': '#...#|#...#|#...#|#...#|#...#|#...#|.###.',
+    'V': '#...#|#...#|#...#|#...#|#...#|.#.#.|..#..',
+    'W': '#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#',
+    'X': '#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
+    'Y': '#...#|#...#|.#.#.|..#..|..#..|..#..|..#..',
+    'Z': '#####|....#|...#.|..#..|.#...|#....|#####',
+    '0': '.###.|#...#|#..##|#.#.#|##..#|#...#|.###.',
+    '1': '..#..|.##..|..#..|..#..|..#..|..#..|.###.',
+    '2': '.###.|#...#|....#|...#.|..#..|.#...|#####',
+    '3': '####.|....#|....#|.###.|....#|....#|####.',
+    '4': '...#.|..##.|.#.#.|#..#.|#####|...#.|...#.',
+    '5': '#####|#....|####.|....#|....#|#...#|.###.',
+    '6': '.###.|#....|#....|####.|#...#|#...#|.###.',
+    '7': '#####|....#|...#.|..#..|.#...|.#...|.#...',
+    '8': '.###.|#...#|#...#|.###.|#...#|#...#|.###.',
+    '9': '.###.|#...#|#...#|.####|....#|....#|.###.',
+    '!': '#|#|#|#|#|.|#',
+    '?': '.###.|#...#|....#|...#.|..#..|.....|..#..',
+    '.': '.|.|.|.|.|.|#',
+    ',': '..|..|..|..|.#|.#|#.',
+    '-': '.....|.....|.....|#####|.....|.....|.....',
+    '+': '.....|..#..|..#..|#####|..#..|..#..|.....',
+    '=': '.....|.....|#####|.....|#####|.....|.....',
+    ':': '.|.|#|.|.|#|.',
+    '/': '....#|....#|...#.|..#..|.#...|#....|#....',
+    "'": '#|#|.|.|.|.|.',
+    '<': '...#.|..#..|.#...|#....|.#...|..#..|...#.',
+    '>': '.#...|..#..|...#.|....#|...#.|..#..|.#...',
+    '♥': '.##.##.|#######|#######|#######|.#####.|..###..|...#...',
+    '☺': '.#####.|#.....#|#.#.#.#|#.....#|##...##|#.###.#|.#####.',
+    '★': '...#...|..###..|#######|.#####.|..###..|.##.##.|.#...#.',
+    '♪': '...##..|...#.#.|...#..#|...#...|...#...|####...|.##....',
+    '→': '.......|...#...|....#..|#######|....#..|...#...|.......'
   };
-
-  // Build column array (each element is a 12-bit integer, bit 11 = top LED)
-  function textToColumns(str) {
-    const clean = (str || ' ').toUpperCase();
-    const cols = [];
-    for (let i = 0; i < clean.length; i++) {
-      const ch = clean[i];
-      const glyph = GLYPHS[ch] || GLYPHS[' '];
-      for (let c = 0; c < glyph.length; c++) {
-        // Shift 8-bit glyph up by 2 rows to center in 12 LEDs
-        cols.push(glyph[c] << 2);
-      }
-      cols.push(0); // 1-column letter spacing
+  var GLYPHS = {};
+  Object.keys(FONT).forEach(function (ch) {
+    var rows = FONT[ch].split('|'), w = rows[0].length, cols = [];
+    for (var c = 0; c < w; c++) {
+      var m = 0;
+      for (var r = 0; r < 7; r++) if (rows[r][c] === '#') m |= (1 << r);
+      cols.push(m);
     }
-    return cols;
+    GLYPHS[ch] = cols;
+  });
+
+  // Row maps: LED row (0 = top) -> font row (0..6) or -1 (dark).
+  var MAP_TALL = [0, 0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 6];   // symmetric stretch of 7 rows to 12 LEDs
+  var MAP_NORMAL = [-1, -1, 0, 1, 2, 3, 4, 5, 6, -1, -1, -1];
+
+  // Returns an array of 12-bit column masks. Bit (11 - row) is LED `row` (bit 11 = top LED).
+  function textToColumns(str, tall) {
+    var map = tall === false ? MAP_NORMAL : MAP_TALL;
+    var chars = Array.from(String(str || '').toUpperCase());
+    var out = [];
+    function push(m7) {
+      var v = 0;
+      for (var r = 0; r < ROWS; r++) {
+        var s = map[r];
+        if (s >= 0 && ((m7 >> s) & 1)) v |= 1 << (ROWS - 1 - r);
+      }
+      out.push(v);
+    }
+    chars.forEach(function (ch) {
+      var g = GLYPHS[ch];
+      if (!g) { push(0); push(0); push(0); push(0); return; }  // space / unknown: 3 blank + 1 spacing
+      g.forEach(push);
+      push(0);
+    });
+    while (out.length && out[out.length - 1] === 0) out.pop();
+    return out;
   }
 
-  // ── DOM REFERENCES ──
-  const msgInput = document.getElementById('msg-input');
-  const charCount = document.getElementById('char-count');
-  const previewCanvas = document.getElementById('preview-canvas');
-  const pCtx = previewCanvas.getContext('2d');
-  const colorPicker = document.getElementById('color-picker');
-  const modeSeg = document.getElementById('mode-seg');
-  const dirSeg = document.getElementById('dir-seg');
-  const sensSlider = document.getElementById('sens-slider');
-  const sensVal = document.getElementById('sens-val');
-  const dampSlider = document.getElementById('damp-slider');
-  const dampVal = document.getElementById('damp-val');
-  const speedWrap = document.getElementById('auto-speed-wrap');
-  const speedSlider = document.getElementById('speed-slider');
-  const speedVal = document.getElementById('speed-val');
-  const hudToggle = document.getElementById('hud-toggle');
-  const launchBtn = document.getElementById('launch-btn');
-  const povStage = document.getElementById('pov-stage');
-  const povStrip = document.getElementById('pov-strip');
-  const closePov = document.getElementById('close-pov');
-  const debugHud = document.getElementById('debug-hud');
-
-  // Create 12 physical LED DOM dots
-  const ledDots = [];
-  for (let i = 0; i < ROWS; i++) {
-    const dot = document.createElement('div');
-    dot.className = 'led-dot';
-    povStrip.appendChild(dot);
-    ledDots.push(dot);
+  // Spatial window: f in [0,1] = where the strip is across the swing, left to right.
+  function colAt(f, N, span) {
+    if (N <= 0) return -1;
+    var lo = (1 - span) / 2, hi = 1 - lo;
+    if (f < lo || f >= hi) return -1;
+    return Math.min(N - 1, Math.floor((f - lo) / (hi - lo) * N));
   }
 
-  // ── STATE ──
-  let state = {
-    text: msgInput.value,
-    columns: textToColumns(msgInput.value),
-    color: '#ff6a00',
-    mode: 'sensor',      // 'sensor' | 'auto'
-    dirMode: 'bidi',     // 'bidi' | 'oneway'
-    sensitivity: 2.4,
-    damping: 0.90,
-    autoSweepMs: 420,
-    showHud: true,
-    active: false
+  // Fraction of a stroke's *time* spent inside the text window (decides how many frames show text).
+  function windowTimeFraction(span, even) {
+    if (even) return span;
+    var lo = (1 - span) / 2;
+    return (Math.acos(1 - 2 * (1 - lo)) - Math.acos(1 - 2 * lo)) / Math.PI;
+  }
+
+  // Shortest stroke (ms) that still gives every column at least one frame.
+  function minStrokeMs(N, fps, span, even) {
+    return N / (fps * windowTimeFraction(span, even)) * 1000;
+  }
+
+  // Detects swing reversals from horizontal acceleration, then plays the columns across each stroke.
+  // A swing is ~sinusoidal, so |a| peaks at the two reversal points; the time between peaks is the
+  // half-period T, and the strip position within a stroke is (1 - cos(pi * phase)) / 2.
+  function StrokeEngine(o) { this.o = o; this.reset(); }
+  StrokeEngine.prototype.reset = function () {
+    this.as = 0; this.bs = 0; this.bm = 0; this.bt = 0;
+    this.ls = 0; this.lt = 0; this.lm = 0;
+    this.T = 0; this.start = 0; this.dir = 1; this.valid = false;
+    this.phase = 0; this.pos = 0; this.peaks = 0;
+  };
+  StrokeEngine.prototype.threshold = function () { return 6 / this.o.sens; };
+  StrokeEngine.prototype.feed = function (a, t) {
+    var alpha = Math.min(1, Math.max(0.1, (1 - this.o.damp) * 5));
+    this.as += alpha * (a - this.as);
+    var m = Math.abs(this.as), s = this.as > 0 ? 1 : (this.as < 0 ? -1 : 0);
+    if (this.bs !== 0) {
+      if (s === this.bs && m >= this.bm) { this.bm = m; this.bt = t; return; }
+      if (s === this.bs && m > this.bm * 0.55) return;
+      this._commit(this.bs, this.bt, this.bm);
+      this.bs = 0;
+    }
+    if (m > this.threshold()) { this.bs = s; this.bm = m; this.bt = t; }
+  };
+  StrokeEngine.prototype._commit = function (s, t, mag) {
+    if (s === this.ls) return;                                // reversals must alternate in sign
+    if (this.lt && t - this.lt < 110) return;                 // faster than ~4.5 strokes/s: jitter
+    if (this.lt && t - this.lt <= 1800) {
+      var half = t - this.lt;
+      this.T = (this.T && half > 0.45 * this.T && half < 1.8 * this.T) ? 0.6 * this.T + 0.4 * half : half;
+      this.valid = true;
+    } else {
+      this.T = 0; this.valid = false;
+    }
+    this.ls = s; this.lt = t; this.lm = mag; this.peaks++;
+    this.start = t + this.o.offset;
+    // At the right extreme the hand decelerates, so a < 0 and the next stroke goes left (and vice versa).
+    this.dir = (s > 0 ? 1 : -1) * (this.o.mirror ? -1 : 1);
+  };
+  // Auto-sweep: synthesise strokes of fixed length.
+  StrokeEngine.prototype.drive = function (now, T) {
+    if (!this.t0) this.t0 = now;
+    var k = Math.floor((now - this.t0) / T);
+    this.T = T; this.start = this.t0 + k * T; this.lt = this.start;
+    this.dir = (k % 2 === 0) ? 1 : -1; this.valid = true;
+  };
+  // Which column should be lit at time `now`? -1 = all dark.
+  StrokeEngine.prototype.column = function (now, N) {
+    this.phase = 0; this.pos = 0;
+    if (!this.valid || N <= 0) return -1;
+    if (now - this.lt > Math.max(1.8 * this.T, 900)) { this.valid = false; this.T = 0; this.ls = 0; return -1; }
+    var phase = (now - this.start) / this.T;
+    if (phase < 0 || phase > 1) return -1;
+    var pos = this.o.even ? phase : (1 - Math.cos(Math.PI * phase)) / 2;   // distance travelled from the start extreme
+    this.phase = phase; this.pos = pos;
+    if (this.o.oneway && this.dir < 0) return -1;
+    var f = this.dir > 0 ? pos : 1 - pos;                                  // absolute left-to-right position
+    return colAt(f, N, this.o.span);
   };
 
-  // Physics / Sensor State
-  let lastTime = 0;
-  let rafId = null;
-  let wakeLock = null;
-  let rawAccelX = 0;
-  let gravityX = 0;
-  let linearAx = 0;
-  let velocity = 0;
-  let position = 0;      // Normalized swing position [-1.0, 1.0]
-  let lastCol = -999;
-  let autoPhase = 0;
-  let lastTap = 0;
+  root.AirWaveCore = { ROWS: ROWS, GLYPHS: GLYPHS, textToColumns: textToColumns, colAt: colAt, windowTimeFraction: windowTimeFraction, minStrokeMs: minStrokeMs, StrokeEngine: StrokeEngine };
+})(typeof self !== 'undefined' ? self : this);
+</script>
 
-  // ── PREVIEW RENDERER ──
+<script id="ui">
+(function () {
+  var Core = self.AirWaveCore, ROWS = Core.ROWS;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ── SETTINGS (persisted best-effort) ──
+  var KEY = 'airwave.v1';
+  var DEFAULTS = { text: 'HI ♥', color: '#ff6a00', mode: 'sensor', dir: 'bidi', sens: 2.4, damp: 0.90, autoMs: 420, hud: true, span: 0.90, offset: 0, mirror: false, even: false, led: 24, tall: true };
+  var S = Object.assign({}, DEFAULTS);
+  try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // Engine reads live settings through this adapter.
+  var engine = new Core.StrokeEngine({
+    get sens() { return S.sens; }, get damp() { return S.damp; }, get span() { return S.span; },
+    get offset() { return S.offset; }, get mirror() { return S.mirror; }, get even() { return S.even; },
+    get oneway() { return S.dir === 'oneway'; }
+  });
+
+  var msgInput = $('msg-input'), charCount = $('char-count'), previewCanvas = $('preview-canvas'), pCtx = previewCanvas.getContext('2d');
+  var povStage = $('pov-stage'), povStrip = $('pov-strip'), debugHud = $('debug-hud'), stageNote = $('stage-note'), statusEl = $('status'), guideEl = $('guide');
+  var ledDots = [];
+  for (var i = 0; i < ROWS; i++) { var d = document.createElement('div'); d.className = 'led-dot'; povStrip.appendChild(d); ledDots.push(d); }
+
+  var columns = [];
+  var active = false, effMode = 'sensor', raf = 0, lastFrame = 0, fps = 60, wakeLock = null, lastCol = -999;
+  var launchedAt = 0, sensorOk = false, evCount = 0, evRate = 0, evWindowStart = 0, gravH = 0, lastHud = 0, linearA = 0, lastTap = 0;
+  var gx = 0, gy = 0;
+  var drag = { x: 0.5, last: 0, v: 0, px: null, pt: 0 };
+
+  // ── DISPLAY REFRESH-RATE MEASUREMENT ──
+  var measuredHz = 60;
+  (function measure() {
+    var t = [], prev = 0;
+    function step(now) {
+      if (prev) t.push(now - prev);
+      prev = now;
+      if (t.length < 40) { requestAnimationFrame(step); return; }
+      t.sort(function (a, b) { return a - b; });
+      var hz = 1000 / t[Math.floor(t.length / 2)];
+      var snaps = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240], best = hz;
+      snaps.forEach(function (s) { if (Math.abs(hz - s) / s < 0.08) best = s; });
+      measuredHz = Math.round(best); fps = measuredHz; updateGuide();
+    }
+    requestAnimationFrame(step);
+  })();
+
+  // ── PREVIEW + SWING GUIDE ──
+  function rebuild() { columns = Core.textToColumns(S.text, S.tall); }
   function renderPreview() {
-    const cols = state.columns;
-    const totalCols = Math.max(cols.length, 1);
-    const w = previewCanvas.clientWidth || 340;
-    const h = 54;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    previewCanvas.width = w * dpr;
-    previewCanvas.height = h * dpr;
+    var cols = columns, total = Math.max(cols.length, 1);
+    var w = previewCanvas.clientWidth || 340, h = 54, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    previewCanvas.width = w * dpr; previewCanvas.height = h * dpr;
     pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    pCtx.fillStyle = '#000';
-    pCtx.fillRect(0, 0, w, h);
-
-    const stepY = h / ROWS;
-    const stepX = Math.min(stepY, (w - 8) / totalCols);
-    const radius = Math.max(1.2, stepX * 0.36);
-    const offsetX = (w - totalCols * stepX) / 2;
-
-    for (let c = 0; c < totalCols; c++) {
-      const colBits = cols[c] || 0;
-      for (let r = 0; r < ROWS; r++) {
-        const isOn = (colBits >> (ROWS - 1 - r)) & 1;
+    pCtx.fillStyle = '#000'; pCtx.fillRect(0, 0, w, h);
+    var stepY = h / ROWS, stepX = Math.min(stepY, (w - 8) / total), radius = Math.max(1.1, stepX * 0.36), offsetX = (w - total * stepX) / 2;
+    for (var c = 0; c < total; c++) {
+      var bits = cols[c] || 0;
+      for (var r = 0; r < ROWS; r++) {
+        var on = (bits >> (ROWS - 1 - r)) & 1;
         pCtx.beginPath();
         pCtx.arc(offsetX + c * stepX + stepX / 2, r * stepY + stepY / 2, radius, 0, Math.PI * 2);
-        pCtx.fillStyle = isOn ? state.color : '#16161d';
-        if (isOn) {
-          pCtx.shadowColor = state.color;
-          pCtx.shadowBlur = 5;
-        } else {
-          pCtx.shadowBlur = 0;
-        }
+        pCtx.fillStyle = on ? S.color : '#16161d';
+        pCtx.shadowColor = S.color; pCtx.shadowBlur = on ? 5 : 0;
         pCtx.fill();
       }
     }
     pCtx.shadowBlur = 0;
   }
+  function updateGuide() {
+    var N = columns.length;
+    if (!N) { guideEl.className = ''; guideEl.textContent = 'Type a message to see swing guidance.'; return; }
+    var ms = Core.minStrokeMs(N, measuredHz, S.span, S.even);
+    var cls = ms <= 450 ? 'good' : (ms <= 800 ? 'ok' : 'slow');
+    var advice = cls === 'good' ? 'Easy: a brisk wave works.' : cls === 'ok' ? 'Wave smoothly and not too fast.' : 'Long message: wave slowly, or shorten it. Higher-refresh phones help.';
+    guideEl.className = cls;
+    guideEl.innerHTML = '<b>' + N + ' columns</b> on a <b>' + measuredHz + ' Hz</b> screen need strokes of at least <b>' + Math.round(ms / 10) * 10 + ' ms</b> (one column per frame). ' + advice;
+  }
 
-  // ── SET LED STRIP COLUMN ──
-  function drawStrip(colIndex) {
-    if (colIndex === lastCol) return;
-    lastCol = colIndex;
-
-    const colBits = (colIndex >= 0 && colIndex < state.columns.length) ? state.columns[colIndex] : 0;
-    const glow = `0 0 18px ${state.color}, 0 0 6px ${state.color}`;
-
-    for (let r = 0; r < ROWS; r++) {
-      const isOn = (colBits >> (ROWS - 1 - r)) & 1;
-      const dot = ledDots[r];
-      if (isOn) {
-        dot.style.backgroundColor = state.color;
-        dot.style.boxShadow = glow;
-      } else {
-        dot.style.backgroundColor = '#000000';
-        dot.style.boxShadow = 'none';
-      }
+  // ── STRIP DRAWING ──
+  function drawStrip(col) {
+    if (col === lastCol) return;
+    lastCol = col;
+    var bits = (col >= 0 && col < columns.length) ? columns[col] : 0;
+    var glow = '0 0 ' + Math.round(S.led * 0.75) + 'px ' + S.color + ', 0 0 6px ' + S.color;
+    for (var r = 0; r < ROWS; r++) {
+      var on = (bits >> (ROWS - 1 - r)) & 1, dot = ledDots[r];
+      dot.style.backgroundColor = on ? S.color : '#000';
+      dot.style.boxShadow = on ? glow : 'none';
     }
   }
 
-  // ── MOTION SENSOR LISTENER ──
-  function handleMotion(e) {
-    // Prefer gravity-free linear acceleration when available
-    if (e.acceleration && typeof e.acceleration.x === 'number' && e.acceleration.x !== null) {
-      linearAx = e.acceleration.x;
-    } else if (e.accelerationIncludingGravity && typeof e.accelerationIncludingGravity.x === 'number') {
-      rawAccelX = e.accelerationIncludingGravity.x;
-      // High-pass filter to remove static gravity component
-      gravityX = 0.85 * gravityX + 0.15 * rawAccelX;
-      linearAx = rawAccelX - gravityX;
+  // ── MOTION SENSOR ──
+  function screenAngle() {
+    if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
+    return typeof window.orientation === 'number' ? ((window.orientation % 360) + 360) % 360 : 0;
+  }
+  function onMotion(e) {
+    var ax = null, ay = null, acc = e.acceleration;
+    if (acc && typeof acc.x === 'number' && typeof acc.y === 'number') { ax = acc.x; ay = acc.y; }
+    else if (e.accelerationIncludingGravity && typeof e.accelerationIncludingGravity.x === 'number') {
+      var g = e.accelerationIncludingGravity;        // high-pass to strip gravity
+      gx = 0.9 * gx + 0.1 * g.x; gy = 0.9 * gy + 0.1 * (g.y || 0);
+      ax = g.x - gx; ay = (g.y || 0) - gy;
     }
-
-    // Deadzone to suppress resting sensor jitter
-    if (Math.abs(linearAx) < 0.35) {
-      linearAx = 0;
-    }
+    if (ax === null) return;
+    var now = performance.now();
+    sensorOk = true; evCount++;
+    var ang = screenAngle(), h = ax;
+    if (ang === 90) h = ay; else if (ang === 270) h = -ay; else if (ang === 180) h = -ax;
+    linearA = h;
+    if (effMode === 'sensor') engine.feed(h, now);
   }
 
-  // ── REAL-TIME VELOCITY-LOCKED RENDER LOOP ──
+  // ── RENDER LOOP ──
   function tick(now) {
-    if (!state.active) return;
-    if (!lastTime) lastTime = now;
-    const dt = Math.min((now - lastTime) / 1000, 0.05); // Clamp dt to 50ms max
-    lastTime = now;
+    if (!active) return;
+    var dt = now - lastFrame; lastFrame = now;
+    if (dt > 0 && dt < 100) fps = fps * 0.95 + (1000 / dt) * 0.05;
+    var N = columns.length, col = -1;
 
-    const totalCols = state.columns.length;
-    let activeCol = -1;
-    let direction = 1;
-
-    if (state.mode === 'auto') {
-      // Smooth sine-like back-and-forth sweep for testing without sensors
-      const periodSec = state.autoSweepMs / 1000;
-      autoPhase += (dt / periodSec) * Math.PI;
-      position = -Math.cos(autoPhase); // [-1, 1]
-      velocity = Math.sin(autoPhase) * 2.0;
-      direction = velocity >= 0 ? 1 : -1;
+    if (effMode === 'auto') { engine.drive(now, S.autoMs); col = engine.column(now, N); }
+    else if (effMode === 'sensor') {
+      col = engine.column(now, N);
+      if (!sensorOk && now - launchedAt > 1500) fallbackToAuto('No motion-sensor data arrived (desktop, or the browser/frame blocks sensors). Using Auto-Sweep.');
     } else {
-      // Integrate linear acceleration into velocity with friction damping
-      velocity += linearAx * state.sensitivity * dt;
-      velocity *= Math.pow(state.damping, dt * 60);
-
-      // Integrate velocity into spatial arc position [-1.0, 1.0]
-      position += velocity * dt * 1.4;
-
-      // Soft-clamp at swing edges and reset drift
-      if (position > 1.0) {
-        position = 1.0;
-        velocity *= 0.25;
-      } else if (position < -1.0) {
-        position = -1.0;
-        velocity *= 0.25;
-      }
-
-      // Gentle return toward center when hand pauses
-      if (Math.abs(linearAx) === 0 && Math.abs(velocity) < 0.18) {
-        position *= Math.pow(0.92, dt * 60);
-      }
-
-      direction = velocity >= 0 ? 1 : -1;
-    }
-
-    // Map normalized position [-1, 1] -> [0, 1] progress across message
-    const isMoving = Math.abs(velocity) > 0.12 || state.mode === 'auto';
-    if (isMoving && totalCols > 0) {
-      let progress = (position + 1) * 0.5;
-      progress = Math.max(0, Math.min(0.9999, progress));
-
-      if (state.dirMode === 'oneway' && direction < 0) {
-        activeCol = -1; // Blank on return stroke
-      } else {
-        // Flip column index on return stroke so text reads left-to-right
-        activeCol = Math.floor(progress * totalCols);
+      if (now - drag.last < 140) {
+        if (!(S.dir === 'oneway' && drag.v < 0)) col = Core.colAt(S.mirror ? 1 - drag.x : drag.x, N, S.span);
       }
     }
+    drawStrip(col);
 
-    drawStrip(activeCol);
-
-    if (state.showHud) {
+    if (now - evWindowStart > 1000) { evRate = evCount; evCount = 0; evWindowStart = now; }
+    if (S.hud && now - lastHud > 120) {
+      lastHud = now;
+      var cap = engine.T ? (engine.T / 1000) * Math.min(fps, measuredHz) * Core.windowTimeFraction(S.span, S.even) : 0;
+      var capTxt = engine.T ? (cap >= N ? 'OK ' : 'LOW ') + cap.toFixed(0) + '/' + N + ' frames' : '-';
       debugHud.textContent =
-        `MODE: ${state.mode.toUpperCase()} (${state.dirMode})\n` +
-        `a_x : ${linearAx.toFixed(2)} m/s²\n` +
-        `v   : ${velocity.toFixed(2)}\n` +
-        `x   : ${position.toFixed(2)}\n` +
-        `col : ${activeCol} / ${totalCols}`;
+        'MODE  ' + effMode.toUpperCase() + ' (' + S.dir + ')\n' +
+        'a_h   ' + (effMode === 'sensor' ? linearA.toFixed(2) + ' m/s2' : '-') + '\n' +
+        'T     ' + (engine.T ? Math.round(engine.T) + ' ms/stroke' : 'waiting for wave') + '\n' +
+        'dir   ' + (engine.valid ? (engine.dir > 0 ? '→' : '←') : '-') + '   x ' + engine.pos.toFixed(2) + '\n' +
+        'col   ' + col + ' / ' + N + '\n' +
+        'fps   ' + Math.round(fps) + '  sensor ' + (effMode === 'sensor' ? evRate + ' Hz' : '-') + '\n' +
+        'cap   ' + capTxt;
     }
+    raf = requestAnimationFrame(tick);
+  }
 
-    rafId = requestAnimationFrame(tick);
+  function note(msg, keep) {
+    stageNote.textContent = msg; stageNote.classList.remove('hide');
+    clearTimeout(note.t);
+    if (!keep) note.t = setTimeout(function () { stageNote.classList.add('hide'); }, 4500);
+  }
+  function setStatus(msg) { statusEl.textContent = msg || ''; statusEl.classList.toggle('show', !!msg); }
+  function fallbackToAuto(msg) {
+    effMode = 'auto'; engine.reset(); engine.t0 = 0; window.removeEventListener('devicemotion', onMotion, true);
+    note(msg, false); setStatus(msg);
   }
 
   // ── LAUNCH / EXIT ──
   async function launchPOV() {
-    // Request iOS 13+ DeviceMotion permission on user gesture
-    if (state.mode === 'sensor' && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    setStatus('');
+    effMode = S.mode;
+    // iOS 13+ motion permission must be requested first, inside the tap.
+    if (effMode === 'sensor' && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
       try {
-        const res = await DeviceMotionEvent.requestPermission();
-        if (res !== 'granted') {
-          alert('Motion sensor permission denied. Switching to Auto-Sweep mode.');
-          setMode('auto');
-        }
-      } catch (err) {
-        console.warn('Permission request error:', err);
-      }
+        var res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') effMode = 'auto', setStatus('Motion permission was denied, so Air Wave started in Auto-Sweep. Enable Motion & Orientation access for this site to wave for real.');
+      } catch (err) { effMode = 'auto'; setStatus('Motion sensors are not available here, so Air Wave started in Auto-Sweep.'); }
+    } else if (effMode === 'sensor' && typeof DeviceMotionEvent === 'undefined') {
+      effMode = 'auto'; setStatus('This browser has no motion-sensor API, so Air Wave started in Auto-Sweep.');
     }
 
-    state.columns = textToColumns(state.text);
-    state.active = true;
-    velocity = 0;
-    position = -1;
-    lastCol = -999;
-    lastTime = 0;
-    autoPhase = 0;
-
-    debugHud.classList.toggle('visible', state.showHud);
+    rebuild();
+    engine.reset(); engine.t0 = 0;
+    active = true; lastCol = -999; sensorOk = false; evCount = 0; evRate = 0; evWindowStart = performance.now(); linearA = 0; gx = gy = 0;
+    launchedAt = performance.now(); lastFrame = launchedAt;
+    document.documentElement.style.setProperty('--led', S.led + 'px');
+    debugHud.classList.toggle('visible', S.hud);
     povStage.classList.add('active');
-
-    // Fullscreen & Wake Lock (best effort)
-    try {
-      if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
-    } catch (_) {}
-
-    try {
-      if ('wakeLock' in navigator) {
-        wakeLock = await navigator.wakeLock.request('screen');
-      }
-    } catch (_) {}
-
-    if (state.mode === 'sensor') {
-      window.addEventListener('devicemotion', handleMotion, true);
-    }
-
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function exitPOV() {
-    state.active = false;
-    if (rafId) cancelAnimationFrame(rafId);
-    window.removeEventListener('devicemotion', handleMotion, true);
-    povStage.classList.remove('active');
     drawStrip(-1);
 
-    if (wakeLock) {
-      wakeLock.release().catch(() => {});
-      wakeLock = null;
-    }
+    var hint = effMode === 'sensor' ? 'Hold the phone upright and wave it side to side.' : effMode === 'auto' ? 'Auto-Sweep running. Hold the phone steady and watch, or wave it yourself.' : 'Drag your finger left and right across the screen.';
+    note(hint + ' Double-tap to exit.', false);
 
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
+    try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (_) {}
+    try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('portrait'); } catch (_) {}
+    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+
+    if (effMode === 'sensor') window.addEventListener('devicemotion', onMotion, true);
+    raf = requestAnimationFrame(tick);
+  }
+  function exitPOV() {
+    if (!active) return;
+    active = false; cancelAnimationFrame(raf);
+    window.removeEventListener('devicemotion', onMotion, true);
+    povStage.classList.remove('active'); drawStrip(-1);
+    if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
   }
 
-  // ── UI EVENT BINDINGS ──
-  msgInput.addEventListener('input', () => {
-    state.text = msgInput.value;
-    charCount.textContent = msgInput.value.length;
-    state.columns = textToColumns(state.text);
-    renderPreview();
+  // Re-acquire wake lock when returning to the tab.
+  document.addEventListener('visibilitychange', function () {
+    if (active && document.visibilityState === 'visible' && 'wakeLock' in navigator && !wakeLock) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; w.addEventListener('release', function () { wakeLock = null; }); }).catch(function () {});
   });
 
-  document.querySelectorAll('.sym-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (msgInput.value.length < 16) {
-        msgInput.value += btn.dataset.sym;
-        msgInput.dispatchEvent(new Event('input'));
-      }
+  // ── STAGE INPUT: exit gestures + touch-drag mode ──
+  $('close-pov').addEventListener('click', exitPOV);
+  $('close-pov').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') exitPOV(); });
+  povStage.addEventListener('dblclick', exitPOV);
+  povStage.addEventListener('touchend', function () {
+    var n = Date.now();
+    if (n - lastTap < 320) exitPOV();
+    lastTap = n;
+  });
+  function dragMove(e) {
+    if (!active || effMode !== 'drag') return;
+    var x = e.clientX / window.innerWidth, t = performance.now();
+    if (drag.px !== null && t > drag.pt) { var v = (x - drag.px) / (t - drag.pt); drag.v = Math.abs(v) > 1e-5 ? v : drag.v; }
+    drag.x = Math.max(0, Math.min(1, x)); drag.px = x; drag.pt = t; drag.last = t;
+  }
+  povStage.addEventListener('pointermove', dragMove);
+  povStage.addEventListener('pointerdown', function (e) { drag.px = null; dragMove(e); });
+
+  // ── SETUP UI BINDINGS ──
+  function seg(el, attr, key, conv) {
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn'); if (!b) return;
+      S[key] = conv ? conv(b.dataset[attr]) : b.dataset[attr];
+      syncUI(); save(); rebuild(); renderPreview(); updateGuide();
+    });
+  }
+  function slider(id, valId, key, fmt, conv) {
+    $(id).addEventListener('input', function () {
+      S[key] = conv(this.value); $(valId).textContent = fmt(S[key]); save(); updateGuide();
+      if (key === 'led') document.documentElement.style.setProperty('--led', S.led + 'px');
+    });
+  }
+  function toggle(id, key, after) {
+    $(id).addEventListener('click', function () { S[key] = !S[key]; syncUI(); save(); if (after) after(); });
+  }
+  seg($('mode-seg'), 'mode', 'mode');
+  seg($('dir-seg'), 'dir', 'dir');
+  seg($('map-seg'), 'map', 'even', function (v) { return v === 'even'; });
+  seg($('font-seg'), 'font', 'tall', function (v) { return v === 'tall'; });
+  slider('sens-slider', 'sens-val', 'sens', function (v) { return v.toFixed(1) + 'x'; }, parseFloat);
+  slider('damp-slider', 'damp-val', 'damp', function (v) { return v.toFixed(2); }, parseFloat);
+  slider('speed-slider', 'speed-val', 'autoMs', function (v) { return v + ' ms'; }, function (v) { return parseInt(v, 10); });
+  slider('span-slider', 'span-val', 'span', function (v) { return Math.round(v * 100) + '%'; }, function (v) { return parseInt(v, 10) / 100; });
+  slider('off-slider', 'off-val', 'offset', function (v) { return (v > 0 ? '+' : '') + v + ' ms'; }, function (v) { return parseInt(v, 10); });
+  slider('led-slider', 'led-val', 'led', function (v) { return v + ' px'; }, function (v) { return parseInt(v, 10); });
+  toggle('hud-toggle', 'hud');
+  toggle('mirror-toggle', 'mirror');
+
+  $('color-picker').addEventListener('click', function (e) {
+    var sw = e.target.closest('.swatch'); if (!sw) return;
+    S.color = sw.dataset.color; syncUI(); save(); renderPreview();
+  });
+  msgInput.addEventListener('input', function () {
+    S.text = msgInput.value; charCount.textContent = Array.from(msgInput.value).length;
+    save(); rebuild(); renderPreview(); updateGuide();
+  });
+  document.querySelectorAll('.sym-btn[data-sym]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (msgInput.value.length < 16) { msgInput.value += b.dataset.sym; msgInput.dispatchEvent(new Event('input')); }
     });
   });
+  $('reset-btn').addEventListener('click', function () { Object.assign(S, DEFAULTS); save(); syncUI(true); rebuild(); renderPreview(); updateGuide(); });
+  $('launch-btn').addEventListener('click', launchPOV);
+  window.addEventListener('resize', renderPreview);
 
-  colorPicker.addEventListener('click', (e) => {
-    const swatch = e.target.closest('.swatch');
-    if (!swatch) return;
-    colorPicker.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
-    swatch.classList.add('active');
-    state.color = swatch.dataset.color;
-    renderPreview();
-  });
-
-  function setMode(mode) {
-    state.mode = mode;
-    modeSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-    speedWrap.style.display = mode === 'auto' ? 'flex' : 'none';
+  function syncUI(full) {
+    document.querySelectorAll('#mode-seg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === S.mode); });
+    document.querySelectorAll('#dir-seg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.dir === S.dir); });
+    document.querySelectorAll('#map-seg .seg-btn').forEach(function (b) { b.classList.toggle('active', (b.dataset.map === 'even') === S.even); });
+    document.querySelectorAll('#font-seg .seg-btn').forEach(function (b) { b.classList.toggle('active', (b.dataset.font === 'tall') === S.tall); });
+    document.querySelectorAll('.swatch').forEach(function (s) { s.classList.toggle('active', s.dataset.color === S.color); });
+    $('auto-speed-wrap').style.display = S.mode === 'auto' ? 'flex' : 'none';
+    [['hud-toggle', 'hud'], ['mirror-toggle', 'mirror']].forEach(function (p) { $(p[0]).classList.toggle('on', S[p[1]]); $(p[0]).setAttribute('aria-checked', String(S[p[1]])); });
+    document.documentElement.style.setProperty('--led', S.led + 'px');
+    if (full) {
+      msgInput.value = S.text; charCount.textContent = Array.from(S.text).length;
+      $('sens-slider').value = S.sens; $('sens-val').textContent = S.sens.toFixed(1) + 'x';
+      $('damp-slider').value = S.damp; $('damp-val').textContent = S.damp.toFixed(2);
+      $('speed-slider').value = S.autoMs; $('speed-val').textContent = S.autoMs + ' ms';
+      $('span-slider').value = Math.round(S.span * 100); $('span-val').textContent = Math.round(S.span * 100) + '%';
+      $('off-slider').value = S.offset; $('off-val').textContent = (S.offset > 0 ? '+' : '') + S.offset + ' ms';
+      $('led-slider').value = S.led; $('led-val').textContent = S.led + ' px';
+    }
   }
 
-  modeSeg.addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (btn) setMode(btn.dataset.mode);
-  });
+  // Embedded-frame notice
+  try { if (window.self !== window.top) $('frame-note').classList.add('show'); } catch (e) { $('frame-note').classList.add('show'); }
 
-  dirSeg.addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    dirSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.dirMode = btn.dataset.dir;
-  });
-
-  sensSlider.addEventListener('input', () => {
-    state.sensitivity = parseFloat(sensSlider.value);
-    sensVal.textContent = `${state.sensitivity.toFixed(1)}x`;
-  });
-
-  dampSlider.addEventListener('input', () => {
-    state.damping = parseFloat(dampSlider.value);
-    dampVal.textContent = state.damping.toFixed(2);
-  });
-
-  speedSlider.addEventListener('input', () => {
-    state.autoSweepMs = parseInt(speedSlider.value, 10);
-    speedVal.textContent = `${state.autoSweepMs} ms`;
-  });
-
-  hudToggle.addEventListener('click', () => {
-    state.showHud = !state.showHud;
-    hudToggle.classList.toggle('on', state.showHud);
-    hudToggle.setAttribute('aria-checked', String(state.showHud));
-  });
-
-  launchBtn.addEventListener('click', launchPOV);
-  closePov.addEventListener('click', exitPOV);
-
-  // Double-tap anywhere on the POV stage to exit
-  povStage.addEventListener('touchend', () => {
-    const now = Date.now();
-    if (now - lastTap < 320) exitPOV();
-    lastTap = now;
-  });
-
-  window.addEventListener('resize', renderPreview);
-  renderPreview();
+  syncUI(true); rebuild(); renderPreview(); updateGuide();
+  window.__airwave = { S: S, engine: engine, Core: Core };   // for debugging in the console
 })();
 </script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
