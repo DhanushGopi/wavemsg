@@ -1,1321 +1,885 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Air Wave — Real-World Smartphone POV Message</title>
-  <style>
-    :root {
-      --bg: #050507;
-      --card: #101116;
-      --card-border: #23252f;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #FF6A00;
-      --accent-soft: rgba(255, 106, 0, 0.16);
-      --radius: 16px;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Air Wave — Velocity-Locked POV</title>
+<style>
+  :root {
+    --bg: #050507;
+    --surface: #111116;
+    --surface-2: #1a1a22;
+    --border: #272733;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --accent: #ff6a00;
+    --accent-glow: rgba(255, 106, 0, 0.35);
+    --radius: 14px;
+  }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
 
-    html, body {
-      width: 100%;
-      min-height: 100%;
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      overflow-x: hidden;
-    }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
 
-    /* =========================================================================
-       COMPOSER VIEW (Mobile-First Dark UI)
-       ========================================================================= */
-    #composer {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 18px 16px 36px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+  /* ── SETUP SCREEN ── */
+  #setup-screen {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 18px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
 
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 2px 2px 6px 2px;
-    }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+  .brand h1 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
 
-    .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 18px var(--accent-soft);
-    }
+  .brand h1 span {
+    color: var(--accent);
+  }
 
-    .brand-strip {
-      width: 6px;
-      height: 20px;
-      border-radius: 99px;
-      background: repeating-linear-gradient(
-        to bottom,
-        var(--accent) 0px,
-        var(--accent) 2px,
-        transparent 2px,
-        transparent 3.5px
-      );
-      filter: drop-shadow(0 0 4px var(--accent));
-    }
+  .brand p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
 
-    .brand h1 {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      line-height: 1.1;
-    }
+  .badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+  }
 
-    .brand span {
-      font-size: 11px;
-      color: var(--muted);
-      letter-spacing: 0.03em;
-    }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
 
-    .badge {
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: #171922;
-      border: 1px solid var(--card-border);
-      color: var(--muted);
-    }
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
 
-    /* Pro-Tip Banner */
-    .protip {
-      background: linear-gradient(135deg, rgba(255, 106, 0, 0.14), rgba(255, 106, 0, 0.04));
-      border: 1px solid rgba(255, 106, 0, 0.35);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 12.5px;
-      line-height: 1.4;
-      color: #fed7aa;
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-    }
+  .label-row .val {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
 
-    /* Cards */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+  input[type="text"] {
+    width: 100%;
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    outline: none;
+    user-select: text;
+  }
 
-    .label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #d1d5db;
-    }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
 
-    .label-value {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--accent);
-      font-size: 12px;
-    }
+  .symbols {
+    display: flex;
+    gap: 8px;
+  }
 
-    /* Live Mini Preview */
-    .preview-box {
-      width: 100%;
-      height: 82px;
-      background: #000000;
-      border-radius: 12px;
-      border: 1px solid #262834;
-      overflow: hidden;
-      position: relative;
-    }
+  .sym-btn {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 0;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
 
-    #previewCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+  .sym-btn:active {
+    transform: scale(0.95);
+    border-color: var(--accent);
+  }
 
-    .preview-tag {
-      position: absolute;
-      top: 6px;
-      left: 8px;
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.42);
-      pointer-events: none;
-    }
+  #preview-wrap {
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 76px;
+    overflow: hidden;
+  }
 
-    /* Text Input */
-    .input-row {
-      display: flex;
-      gap: 8px;
-    }
+  #preview-canvas {
+    width: 100%;
+    height: 54px;
+    display: block;
+    image-rendering: pixelated;
+  }
 
-    #textInput {
-      flex: 1;
-      background: #06070a;
-      border: 1px solid #2c2f3c;
-      border-radius: 12px;
-      padding: 12px 14px;
-      color: #ffffff;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      outline: none;
-      user-select: text;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
+  .colors {
+    display: flex;
+    gap: 10px;
+  }
 
-    #textInput:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
+  .swatch {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
 
-    .btn-small {
-      background: #1a1c26;
-      border: 1px solid #2e3140;
-      color: #e5e7eb;
-      border-radius: 12px;
-      padding: 0 14px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+  .swatch.active {
+    border-color: #fff;
+    transform: scale(1.1);
+  }
 
-    .btn-small:active {
-      transform: scale(0.96);
-    }
+  .segmented {
+    display: flex;
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
 
-    /* Quick Insert Icons */
-    .icon-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
+  .seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 9px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
 
-    .icon-btn {
-      background: #161822;
-      border: 1px solid #292c3a;
-      color: #f3f4f6;
-      border-radius: 10px;
-      padding: 9px 6px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      transition: background 0.12s ease, transform 0.08s ease;
-    }
+  .seg-btn.active {
+    background: var(--surface-2);
+    color: #fff;
+  }
 
-    .icon-btn:active {
-      transform: scale(0.95);
-      background: #232635;
-    }
+  .slider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
 
-    .icon-glyph {
-      color: var(--accent);
-      font-size: 15px;
-    }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
 
-    /* Color Swatches */
-    .color-row {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-    }
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+  }
 
-    .color-btn {
-      height: 44px;
-      border-radius: 12px;
-      border: 2px solid transparent;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      background: #151720;
-      transition: transform 0.1s ease, border-color 0.15s ease;
-    }
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
 
-    .color-btn:active {
-      transform: scale(0.94);
-    }
+  .switch.on {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
 
-    .color-btn.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 14px rgba(255, 255, 255, 0.22);
-    }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
 
-    .color-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 999px;
-    }
+  .switch.on::after {
+    transform: translateX(20px);
+  }
 
-    .color-name {
-      font-size: 9px;
-      font-weight: 700;
-      color: #d1d5db;
-      letter-spacing: 0.02em;
-    }
+  #launch-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: #000;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px var(--accent-glow);
+    transition: transform 0.1s, filter 0.15s;
+  }
 
-    /* Mode Selector */
-    .mode-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+  #launch-btn:active {
+    transform: scale(0.98);
+    filter: brightness(0.92);
+  }
 
-    .mode-btn {
-      background: #151720;
-      border: 1px solid #2b2e3c;
-      border-radius: 12px;
-      padding: 11px 10px;
-      text-align: left;
-      cursor: pointer;
-      color: #d1d5db;
-      transition: all 0.15s ease;
-    }
+  .tip {
+    font-size: 0.74rem;
+    color: var(--muted);
+    line-height: 1.45;
+    text-align: center;
+  }
 
-    .mode-btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
+  /* ── FULLSCREEN POV STAGE ── */
+  #pov-stage {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    touch-action: none;
+  }
 
-    .mode-title {
-      font-size: 12.5px;
-      font-weight: 800;
-      margin-bottom: 2px;
-    }
+  #pov-stage.active {
+    display: flex;
+  }
 
-    .mode-sub {
-      font-size: 10.5px;
-      color: var(--muted);
-      line-height: 1.25;
-    }
+  #pov-strip {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    height: 92vh;
+    width: 44px;
+    padding: 10px 0;
+  }
 
-    .mode-btn.active .mode-sub {
-      color: rgba(255, 255, 255, 0.8);
-    }
+  .led-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #000000;
+    will-change: background-color, box-shadow;
+  }
 
-    /* Sliders */
-    .slider-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+  #close-pov {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(20, 20, 20, 0.45);
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 1rem;
+    cursor: pointer;
+    z-index: 10001;
+  }
 
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 7px;
-      border-radius: 999px;
-      background: #232634;
-      outline: none;
-    }
+  #debug-hud {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.55);
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px 10px;
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 10000;
+    display: none;
+  }
 
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 12px var(--accent);
-      cursor: pointer;
-    }
-
-    input[type="range"]::-moz-range-thumb {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 12px var(--accent);
-      cursor: pointer;
-    }
-
-    /* Toggle Row */
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      background: #151720;
-      border-radius: 10px;
-      border: 1px solid #262936;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .toggle-row input {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-
-    /* Sensor Permission Notice */
-    #sensorStatus {
-      font-size: 11px;
-      color: var(--muted);
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: #0a0b10;
-      border: 1px solid #1f222e;
-      text-align: center;
-    }
-
-    /* Launch Button */
-    #launchBtn {
-      width: 100%;
-      border: none;
-      border-radius: 16px;
-      padding: 18px 20px;
-      background: var(--accent);
-      color: #000000;
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-      box-shadow: 0 8px 30px var(--accent-soft), 0 0 0 1px rgba(255,255,255,0.2) inset;
-      transition: transform 0.1s ease, filter 0.15s ease;
-    }
-
-    #launchBtn:active {
-      transform: scale(0.97);
-      filter: brightness(1.1);
-    }
-
-    /* =========================================================================
-       FULL-SCREEN PITCH-BLACK AIR WAVE MODE (OLED True Black #000000)
-       ========================================================================= */
-    #airWaveScreen {
-      position: fixed;
-      inset: 0;
-      background: #000000;
-      z-index: 9999;
-      display: none;
-      touch-action: none;
-      overflow: hidden;
-    }
-
-    #airWaveScreen.active {
-      display: block;
-    }
-
-    #povCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      background: #000000;
-    }
-
-    /* Ultra-subtle corner exit button so it won't ruin long exposures */
-    #exitBtn {
-      position: fixed;
-      top: max(12px, env(safe-area-inset-top));
-      right: max(12px, env(safe-area-inset-right));
-      width: 42px;
-      height: 42px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: rgba(255, 255, 255, 0.55);
-      font-size: 18px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 10001;
-    }
-
-    #exitBtn:active {
-      background: rgba(255, 255, 255, 0.18);
-      color: #ffffff;
-    }
-
-    /* Subtle HUD hint that fades out after 2.5s */
-    #waveHint {
-      position: fixed;
-      bottom: max(18px, env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 12px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.65);
-      background: rgba(0, 0, 0, 0.7);
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      white-space: nowrap;
-      pointer-events: none;
-      transition: opacity 0.6s ease;
-      z-index: 10000;
-    }
-
-    #waveHint.hidden {
-      opacity: 0;
-    }
-
-    /* Toast */
-    #toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(18px);
-      background: #181a24;
-      color: #ffffff;
-      border: 1px solid var(--accent);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.22s ease;
-      z-index: 10005;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .hidden-section {
-      display: none !important;
-    }
-  </style>
+  #debug-hud.visible {
+    display: block;
+  }
+</style>
 </head>
 <body>
 
-  <!-- =====================================================================
-       COMPOSER UI
-       ===================================================================== -->
-  <main id="composer">
-    <header class="header">
+  <!-- SETUP UI -->
+  <main id="setup-screen">
+    <header>
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <div class="brand-strip"></div>
-        </div>
-        <div>
-          <h1>AIR WAVE</h1>
-          <span>2004 Nokia 3220 POV &bull; 12-LED Strip</span>
-        </div>
+        <h1>Air <span>Wave</span></h1>
+        <p>Velocity-Locked Smartphone POV Engine</p>
       </div>
-      <span class="badge">OLED BLACK</span>
+      <span class="badge">12-LED</span>
     </header>
 
-    <!-- Pro-Tip Banner -->
-    <div class="protip" role="note">
-      <span style="font-size:16px;line-height:1.2;">💡</span>
-      <div>
-        <strong>Pro Tip:</strong> Turn phone brightness to <strong>100%</strong>, turn off room lights, and wave briskly side-to-side.
-      </div>
-    </div>
-
-    <!-- Live Mini Preview -->
     <section class="card">
       <div class="label-row">
-        <span>Live Mini Preview</span>
-        <span id="colCountLabel" class="label-value">0 cols</span>
+        <span>Message</span>
+        <span class="val"><span id="char-count">7</span> / 16</span>
       </div>
-      <div class="preview-box">
-        <canvas id="previewCanvas"></canvas>
-        <span class="preview-tag">Simulated POV Wave</span>
+      <input id="msg-input" type="text" maxlength="16" value="HELLO ♥" placeholder="TYPE MESSAGE..." autocomplete="off">
+      <div class="symbols">
+        <button class="sym-btn" data-sym="♥" aria-label="Heart">♥</button>
+        <button class="sym-btn" data-sym="☺" aria-label="Smile">☺</button>
+        <button class="sym-btn" data-sym="★" aria-label="Star">★</button>
+        <button class="sym-btn" data-sym="♪" aria-label="Music">♪</button>
+      </div>
+      <div id="preview-wrap">
+        <canvas id="preview-canvas"></canvas>
       </div>
     </section>
 
-    <!-- Message Composer -->
     <section class="card">
-      <div class="label-row">
-        <label for="textInput">Message Text</label>
-        <span id="charCounter" class="label-value">7 / 16</span>
+      <div class="label-row"><span>LED Color</span></div>
+      <div class="colors" id="color-picker">
+        <button class="swatch active" data-color="#ff6a00" style="background:#ff6a00" aria-label="Nokia Orange"></button>
+        <button class="swatch" data-color="#00e5ff" style="background:#00e5ff" aria-label="Cyan"></button>
+        <button class="swatch" data-color="#00ff66" style="background:#00ff66" aria-label="Green"></button>
+        <button class="swatch" data-color="#ff1744" style="background:#ff1744" aria-label="Red"></button>
+        <button class="swatch" data-color="#ffea00" style="background:#ffea00" aria-label="Yellow"></button>
+        <button class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
       </div>
-      <div class="input-row">
-        <input
-          id="textInput"
-          type="text"
-          maxlength="16"
-          value="HELLO ♥"
-          placeholder="TYPE MESSAGE..."
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-        />
-        <button id="clearBtn" class="btn-small" type="button">CLEAR</button>
+
+      <div class="label-row" style="margin-top:4px;"><span>Trigger Mode</span></div>
+      <div class="segmented" id="mode-seg">
+        <button class="seg-btn active" data-mode="sensor">Physical Sensor</button>
+        <button class="seg-btn" data-mode="auto">Auto-Sweep</button>
       </div>
-      <div class="icon-row">
-        <button class="icon-btn" type="button" data-icon="♥"><span class="icon-glyph">♥</span> Heart</button>
-        <button class="icon-btn" type="button" data-icon="☺"><span class="icon-glyph">☺</span> Smile</button>
-        <button class="icon-btn" type="button" data-icon="★"><span class="icon-glyph">★</span> Star</button>
-        <button class="icon-btn" type="button" data-icon="♪"><span class="icon-glyph">♪</span> Music</button>
+
+      <div class="label-row" style="margin-top:4px;"><span>Direction Mode</span></div>
+      <div class="segmented" id="dir-seg">
+        <button class="seg-btn active" data-dir="bidi">Bidirectional</button>
+        <button class="seg-btn" data-dir="oneway">One-Way Only</button>
       </div>
     </section>
 
-    <!-- LED Color Picker -->
     <section class="card">
-      <div class="label-row">
-        <span>High-Visibility LED Color</span>
-        <span id="colorLabel" class="label-value">Nokia Orange</span>
-      </div>
-      <div class="color-row" id="colorRow">
-        <button type="button" class="color-btn active" data-color="#FF6A00" data-name="Nokia Orange">
-          <span class="color-dot" style="background:#FF6A00;box-shadow:0 0 10px #FF6A00;"></span>
-          <span class="color-name">Orange</span>
-        </button>
-        <button type="button" class="color-btn" data-color="#FF1E1E" data-name="Laser Red">
-          <span class="color-dot" style="background:#FF1E1E;box-shadow:0 0 10px #FF1E1E;"></span>
-          <span class="color-name">Red</span>
-        </button>
-        <button type="button" class="color-btn" data-color="#00F0FF" data-name="Neon Cyan">
-          <span class="color-dot" style="background:#00F0FF;box-shadow:0 0 10px #00F0FF;"></span>
-          <span class="color-name">Cyan</span>
-        </button>
-        <button type="button" class="color-btn" data-color="#00FF66" data-name="Electric Green">
-          <span class="color-dot" style="background:#00FF66;box-shadow:0 0 10px #00FF66;"></span>
-          <span class="color-name">Green</span>
-        </button>
-        <button type="button" class="color-btn" data-color="#FFFFFF" data-name="Pure White">
-          <span class="color-dot" style="background:#FFFFFF;box-shadow:0 0 10px #FFFFFF;"></span>
-          <span class="color-name">White</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Mode & Calibration -->
-    <section class="card">
-      <div class="label-row">
-        <span>Trigger Mode</span>
-      </div>
-      <div class="mode-grid">
-        <button id="modeSensorBtn" class="mode-btn active" type="button">
-          <div class="mode-title">📱 Physical Sensor</div>
-          <div class="mode-sub">Wave phone left &amp; right (Accelerometer)</div>
-        </button>
-        <button id="modeAutoBtn" class="mode-btn" type="button">
-          <div class="mode-title">⏱ Auto-Sweep</div>
-          <div class="mode-sub">Fixed timing fallback metronome</div>
-        </button>
-      </div>
-
-      <!-- LED Size / Strip Thickness -->
       <div class="slider-group">
         <div class="label-row">
-          <label for="ledSizeSlider">LED Strip Thickness</label>
-          <span id="ledSizeValue" class="label-value">24 px</span>
+          <span>Swing Sensitivity</span>
+          <span class="val" id="sens-val">2.4x</span>
         </div>
-        <input id="ledSizeSlider" type="range" min="10" max="46" step="2" value="24" />
+        <input id="sens-slider" type="range" min="0.8" max="5.0" step="0.1" value="2.4">
       </div>
 
-      <!-- Physical Sensor Controls -->
-      <div id="sensorControls" class="slider-group">
+      <div class="slider-group">
         <div class="label-row">
-          <label for="sensitivitySlider">Motion Sensitivity</label>
-          <span id="sensitivityValue" class="label-value">Medium (6.5)</span>
+          <span>Friction / Damping</span>
+          <span class="val" id="damp-val">0.90</span>
         </div>
-        <input id="sensitivitySlider" type="range" min="2.5" max="15.0" step="0.5" value="6.5" />
-        <div id="sensorStatus">Motion sensor permission will be requested on launch (iOS/Android).</div>
+        <input id="damp-slider" type="range" min="0.80" max="0.98" step="0.01" value="0.90">
       </div>
 
-      <!-- Auto-Sweep Controls -->
-      <div id="autoControls" class="slider-group hidden-section">
+      <div class="slider-group" id="auto-speed-wrap" style="display:none;">
         <div class="label-row">
-          <label for="sweepSpeedSlider">Sweep Speed (ms / col)</label>
-          <span id="sweepSpeedValue" class="label-value">14 ms</span>
+          <span>Auto-Sweep Speed</span>
+          <span class="val" id="speed-val">420 ms</span>
         </div>
-        <input id="sweepSpeedSlider" type="range" min="4" max="35" step="1" value="14" />
+        <input id="speed-slider" type="range" min="180" max="900" step="20" value="420">
       </div>
 
-      <!-- Bidirectional Toggle -->
-      <label class="toggle-row">
-        <span>Bidirectional (mirror on return stroke)</span>
-        <input id="bidirectionalToggle" type="checkbox" checked />
-      </label>
+      <div class="toggle-row" style="margin-top:4px;">
+        <span>Show Live Debug HUD</span>
+        <div id="hud-toggle" class="switch on" role="switch" aria-checked="true"></div>
+      </div>
     </section>
 
-    <!-- Launch Button -->
-    <button id="launchBtn" type="button">
-      🚀 Launch Air Wave
-    </button>
+    <button id="launch-btn">Launch Air Wave</button>
+
+    <p class="tip">
+      Set screen brightness to <strong>100%</strong>, turn off room lights, and wave your phone smoothly side-to-side.
+      Double-tap anywhere or press <strong>✕</strong> to exit.
+    </p>
   </main>
 
-  <!-- =====================================================================
-       FULL-SCREEN PITCH-BLACK AIR WAVE DISPLAY
-       ===================================================================== -->
-  <div id="airWaveScreen" aria-label="Full-screen Air Wave POV display">
-    <canvas id="povCanvas"></canvas>
-    <button id="exitBtn" type="button" aria-label="Exit Air Wave mode">✕</button>
-    <div id="waveHint">Double-tap anywhere or press ✕ to exit</div>
+  <!-- FULLSCREEN OLED POV STAGE -->
+  <div id="pov-stage">
+    <div id="debug-hud"></div>
+    <button id="close-pov" aria-label="Close">✕</button>
+    <div id="pov-strip"></div>
   </div>
 
-  <div id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  // ── 12-ROW BITMAP FONT (5x7 glyphs centered vertically inside 12 LEDs) ──
+  const ROWS = 12;
+  const GLYPHS = {
+    ' ': [0,0,0],
+    'A': [0x01e,0x050,0x090,0x050,0x01e],
+    'B': [0x0fe,0x092,0x092,0x092,0x06c],
+    'C': [0x07c,0x082,0x082,0x082,0x044],
+    'D': [0x0fe,0x082,0x082,0x044,0x038],
+    'E': [0x0fe,0x092,0x092,0x092,0x082],
+    'F': [0x0fe,0x090,0x090,0x090,0x080],
+    'G': [0x07c,0x082,0x092,0x092,0x05c],
+    'H': [0x0fe,0x010,0x010,0x010,0x0fe],
+    'I': [0x082,0x082,0x0fe,0x082,0x082],
+    'J': [0x004,0x002,0x082,0x0fc,0x080],
+    'K': [0x0fe,0x010,0x028,0x044,0x082],
+    'L': [0x0fe,0x002,0x002,0x002,0x002],
+    'M': [0x0fe,0x040,0x020,0x040,0x0fe],
+    'N': [0x0fe,0x040,0x020,0x010,0x0fe],
+    'O': [0x07c,0x082,0x082,0x082,0x07c],
+    'P': [0x0fe,0x090,0x090,0x090,0x060],
+    'Q': [0x07c,0x082,0x08a,0x084,0x07a],
+    'R': [0x0fe,0x090,0x098,0x094,0x062],
+    'S': [0x064,0x092,0x092,0x092,0x04c],
+    'T': [0x080,0x080,0x0fe,0x080,0x080],
+    'U': [0x0fc,0x002,0x002,0x002,0x0fc],
+    'V': [0x0f8,0x004,0x002,0x004,0x0f8],
+    'W': [0x0fc,0x002,0x01c,0x002,0x0fc],
+    'X': [0x0c6,0x028,0x010,0x028,0x0c6],
+    'Y': [0x0c0,0x020,0x01e,0x020,0x0c0],
+    'Z': [0x086,0x08a,0x092,0x0a2,0x0c2],
+    '0': [0x07c,0x08a,0x092,0x0a2,0x07c],
+    '1': [0x000,0x042,0x0fe,0x002,0x000],
+    '2': [0x042,0x086,0x08a,0x092,0x062],
+    '3': [0x084,0x082,0x0a2,0x0d2,0x08c],
+    '4': [0x018,0x028,0x048,0x0fe,0x008],
+    '5': [0x0e4,0x0a2,0x0a2,0x0a2,0x09c],
+    '6': [0x03c,0x052,0x092,0x092,0x00c],
+    '7': [0x080,0x08e,0x090,0x0a0,0x0c0],
+    '8': [0x06c,0x092,0x092,0x092,0x06c],
+    '9': [0x060,0x092,0x092,0x094,0x078],
+    '!': [0x000,0x000,0x0fa,0x000,0x000],
+    '?': [0x040,0x080,0x08a,0x090,0x060],
+    '.': [0x000,0x006,0x006,0x000,0x000],
+    ',': [0x000,0x001,0x006,0x000,0x000],
+    '-': [0x010,0x010,0x010,0x010,0x010],
+    '+': [0x010,0x010,0x07c,0x010,0x010],
+    ':': [0x000,0x036,0x036,0x000,0x000],
+    '/': [0x002,0x004,0x018,0x020,0x040],
+    '♥': [0x070,0x0f8,0x07c,0x03e,0x07c,0x0f8,0x070],
+    '☺': [0x07c,0x082,0x0a9,0x085,0x085,0x0a9,0x082,0x07c],
+    '★': [0x010,0x018,0x07e,0x03c,0x07e,0x018,0x010],
+    '♪': [0x006,0x00f,0x006,0x0fe,0x060,0x030,0x018]
+  };
 
-  <script>
-    (() => {
-      "use strict";
-
-      // =======================================================================
-      // 1. CRISP 12-ROW BITMAP FONT & ICONS (12 vertical LEDs)
-      //    Each string represents one row; '1' = LED ON, '0' = LED OFF.
-      // =======================================================================
-      const GLYPHS_12 = {
-        " ": ["0000","0000","0000","0000","0000","0000","0000","0000","0000","0000","0000","0000"],
-        "A": ["0000000","0011100","0110110","1100011","1100011","1111111","1111111","1100011","1100011","1100011","1100011","0000000"],
-        "B": ["0000000","1111110","1100011","1100011","1100011","1111110","1111110","1100011","1100011","1100011","1111110","0000000"],
-        "C": ["0000000","0111110","1100011","1100000","1100000","1100000","1100000","1100000","1100000","1100011","0111110","0000000"],
-        "D": ["0000000","1111100","1100110","1100011","1100011","1100011","1100011","1100011","1100011","1100110","1111100","0000000"],
-        "E": ["0000000","1111111","1100000","1100000","1100000","1111110","1111110","1100000","1100000","1100000","1111111","0000000"],
-        "F": ["0000000","1111111","1100000","1100000","1100000","1111110","1111110","1100000","1100000","1100000","1100000","0000000"],
-        "G": ["0000000","0111110","1100011","1100000","1100000","1101111","1101111","1100011","1100011","1100011","0111110","0000000"],
-        "H": ["0000000","1100011","1100011","1100011","1100011","1111111","1111111","1100011","1100011","1100011","1100011","0000000"],
-        "I": ["00000","11111","00100","00100","00100","00100","00100","00100","00100","00100","11111","00000"],
-        "J": ["0000000","0011111","0000110","0000110","0000110","0000110","0000110","1100110","1100110","1100110","0111100","0000000"],
-        "K": ["0000000","1100011","1100110","1101100","1111000","1110000","1111000","1101100","1100110","1100011","1100011","0000000"],
-        "L": ["0000000","1100000","1100000","1100000","1100000","1100000","1100000","1100000","1100000","1100000","1111111","0000000"],
-        "M": ["0000000","1100011","1110111","1111111","1101011","1100011","1100011","1100011","1100011","1100011","1100011","0000000"],
-        "N": ["0000000","1100011","1110011","1111011","1101111","1100111","1100011","1100011","1100011","1100011","1100011","0000000"],
-        "O": ["0000000","0111110","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","0111110","0000000"],
-        "P": ["0000000","1111110","1100011","1100011","1100011","1111110","1100000","1100000","1100000","1100000","1100000","0000000"],
-        "Q": ["0000000","0111110","1100011","1100011","1100011","1100011","1100011","1101011","1100111","0111110","0000011","0000000"],
-        "R": ["0000000","1111110","1100011","1100011","1100011","1111110","1111000","1101100","1100110","1100011","1100011","0000000"],
-        "S": ["0000000","0111110","1100011","1100000","1100000","0111110","0000011","0000011","0000011","1100011","0111110","0000000"],
-        "T": ["0000000","1111111","1111111","0011000","0011000","0011000","0011000","0011000","0011000","0011000","0011000","0000000"],
-        "U": ["0000000","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","1100011","0111110","0000000"],
-        "V": ["0000000","1100011","1100011","1100011","1100011","1100011","1100011","0110110","0110110","0011100","0001000","0000000"],
-        "W": ["0000000","1100011","1100011","1100011","1100011","1100011","1101011","1111111","1110111","1100011","1100011","0000000"],
-        "X": ["0000000","1100011","1100011","0110110","0011100","0001000","0011100","0110110","1100011","1100011","1100011","0000000"],
-        "Y": ["0000000","1100011","1100011","0110110","0011100","0011100","0011000","0011000","0011000","0011000","0011000","0000000"],
-        "Z": ["0000000","1111111","0000110","0001100","0011000","0110000","1100000","1100000","1100000","1100000","1111111","0000000"],
-        "0": ["0000000","0111110","1100111","1101011","1101011","1110011","1100011","1100011","1100011","1100011","0111110","0000000"],
-        "1": ["00000","00100","01100","11100","00100","00100","00100","00100","00100","00100","11111","00000"],
-        "2": ["0000000","0111110","1100011","0000011","0000110","0001100","0011000","0110000","1100000","1100000","1111111","0000000"],
-        "3": ["0000000","0111110","1100011","0000011","0000011","0011110","0000011","0000011","0000011","1100011","0111110","0000000"],
-        "4": ["0000000","0001110","0011110","0110110","1100110","1111111","1111111","0000110","0000110","0000110","0000110","0000000"],
-        "5": ["0000000","1111111","1100000","1100000","1111110","0000011","0000011","0000011","0000011","1100011","0111110","0000000"],
-        "6": ["0000000","0111110","1100011","1100000","1100000","1111110","1100011","1100011","1100011","1100011","0111110","0000000"],
-        "7": ["0000000","1111111","0000011","0000110","0001100","0001100","0011000","0011000","0011000","0011000","0011000","0000000"],
-        "8": ["0000000","0111110","1100011","1100011","1100011","0111110","1100011","1100011","1100011","1100011","0111110","0000000"],
-        "9": ["0000000","0111110","1100011","1100011","1100011","0111111","0000011","0000011","0000011","1100011","0111110","0000000"],
-        "!": ["000","110","110","110","110","110","110","000","000","110","110","000"],
-        "?": ["0000000","0111110","1100011","0000011","0000110","0001100","0001100","0000000","0000000","0001100","0001100","0000000"],
-        ".": ["000","000","000","000","000","000","000","000","000","110","110","000"],
-        "-": ["00000","00000","00000","00000","00000","11111","11111","00000","00000","00000","00000","00000"],
-        ":": ["000","000","110","110","000","000","000","000","110","110","000","000"],
-        "♥": [
-          "00000000000",
-          "01110001110",
-          "11111011111",
-          "11111111111",
-          "11111111111",
-          "11111111111",
-          "01111111110",
-          "00111111100",
-          "00011111000",
-          "00001110000",
-          "00000100000",
-          "00000000000"
-        ],
-        "☺": [
-          "00000000000",
-          "00111111100",
-          "01000000010",
-          "10011011001",
-          "10011011001",
-          "10000000001",
-          "10100000101",
-          "10011111001",
-          "01000000010",
-          "00111111100",
-          "00000000000",
-          "00000000000"
-        ],
-        "★": [
-          "00000100000",
-          "00001110000",
-          "00001110000",
-          "11111111111",
-          "01111111110",
-          "00111111100",
-          "00111111100",
-          "01110001110",
-          "01100000110",
-          "11000000011",
-          "00000000000",
-          "00000000000"
-        ],
-        "♪": [
-          "00000111110",
-          "00000100010",
-          "00000111110",
-          "00000100010",
-          "00000100010",
-          "00000100010",
-          "00111100110",
-          "01111101110",
-          "01111001100",
-          "00110000000",
-          "00000000000",
-          "00000000000"
-        ]
-      };
-
-      function buildColumnsFromText(str) {
-        const text = (str || " ").toUpperCase();
-        const cols = [];
-        // Leading small guard blank
-        cols.push(new Array(12).fill(false));
-        for (const ch of text) {
-          const glyph = GLYPHS_12[ch] || GLYPHS_12[" "];
-          const w = glyph[0].length;
-          for (let x = 0; x < w; x++) {
-            const col = new Array(12);
-            for (let y = 0; y < 12; y++) {
-              col[y] = glyph[y][x] === "1";
-            }
-            cols.push(col);
-          }
-          // Inter-character spacing column (2 columns for crisp air separation)
-          cols.push(new Array(12).fill(false));
-          cols.push(new Array(12).fill(false));
-        }
-        return cols;
+  // Build column array (each element is a 12-bit integer, bit 11 = top LED)
+  function textToColumns(str) {
+    const clean = (str || ' ').toUpperCase();
+    const cols = [];
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i];
+      const glyph = GLYPHS[ch] || GLYPHS[' '];
+      for (let c = 0; c < glyph.length; c++) {
+        // Shift 8-bit glyph up by 2 rows to center in 12 LEDs
+        cols.push(glyph[c] << 2);
       }
+      cols.push(0); // 1-column letter spacing
+    }
+    return cols;
+  }
 
-      // =======================================================================
-      // 2. APPLICATION STATE
-      // =======================================================================
-      const state = {
-        text: "HELLO ♥",
-        columns: [],
-        ledColor: "#FF6A00",
-        ledColorName: "Nokia Orange",
-        ledSize: 24,
-        mode: "sensor", // "sensor" | "auto"
-        sensitivity: 6.5, // m/s^2 threshold for stroke trigger
-        sweepSpeedMs: 14, // ms per column in auto mode
-        bidirectional: true,
-        isAirWaveActive: false,
-        wakeLock: null,
+  // ── DOM REFERENCES ──
+  const msgInput = document.getElementById('msg-input');
+  const charCount = document.getElementById('char-count');
+  const previewCanvas = document.getElementById('preview-canvas');
+  const pCtx = previewCanvas.getContext('2d');
+  const colorPicker = document.getElementById('color-picker');
+  const modeSeg = document.getElementById('mode-seg');
+  const dirSeg = document.getElementById('dir-seg');
+  const sensSlider = document.getElementById('sens-slider');
+  const sensVal = document.getElementById('sens-val');
+  const dampSlider = document.getElementById('damp-slider');
+  const dampVal = document.getElementById('damp-val');
+  const speedWrap = document.getElementById('auto-speed-wrap');
+  const speedSlider = document.getElementById('speed-slider');
+  const speedVal = document.getElementById('speed-val');
+  const hudToggle = document.getElementById('hud-toggle');
+  const launchBtn = document.getElementById('launch-btn');
+  const povStage = document.getElementById('pov-stage');
+  const povStrip = document.getElementById('pov-strip');
+  const closePov = document.getElementById('close-pov');
+  const debugHud = document.getElementById('debug-hud');
 
-        // Live sweep state
-        currentCol: -1,
-        sweepDir: 1, // 1 = left->right, -1 = right->left
-        lastColTime: 0,
-        lastStrokeTime: 0,
-        sensorActive: false,
-        smoothedAccelX: 0,
-        inStroke: false
-      };
+  // Create 12 physical LED DOM dots
+  const ledDots = [];
+  for (let i = 0; i < ROWS; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'led-dot';
+    povStrip.appendChild(dot);
+    ledDots.push(dot);
+  }
 
-      state.columns = buildColumnsFromText(state.text);
+  // ── STATE ──
+  let state = {
+    text: msgInput.value,
+    columns: textToColumns(msgInput.value),
+    color: '#ff6a00',
+    mode: 'sensor',      // 'sensor' | 'auto'
+    dirMode: 'bidi',     // 'bidi' | 'oneway'
+    sensitivity: 2.4,
+    damping: 0.90,
+    autoSweepMs: 420,
+    showHud: true,
+    active: false
+  };
 
-      // =======================================================================
-      // 3. DOM REFERENCES
-      // =======================================================================
-      const textInput = document.getElementById("textInput");
-      const charCounter = document.getElementById("charCounter");
-      const colCountLabel = document.getElementById("colCountLabel");
-      const clearBtn = document.getElementById("clearBtn");
-      const colorLabel = document.getElementById("colorLabel");
-      const modeSensorBtn = document.getElementById("modeSensorBtn");
-      const modeAutoBtn = document.getElementById("modeAutoBtn");
-      const sensorControls = document.getElementById("sensorControls");
-      const autoControls = document.getElementById("autoControls");
-      const sensorStatus = document.getElementById("sensorStatus");
-      const ledSizeSlider = document.getElementById("ledSizeSlider");
-      const ledSizeValue = document.getElementById("ledSizeValue");
-      const sensitivitySlider = document.getElementById("sensitivitySlider");
-      const sensitivityValue = document.getElementById("sensitivityValue");
-      const sweepSpeedSlider = document.getElementById("sweepSpeedSlider");
-      const sweepSpeedValue = document.getElementById("sweepSpeedValue");
-      const bidirectionalToggle = document.getElementById("bidirectionalToggle");
-      const launchBtn = document.getElementById("launchBtn");
+  // Physics / Sensor State
+  let lastTime = 0;
+  let rafId = null;
+  let wakeLock = null;
+  let rawAccelX = 0;
+  let gravityX = 0;
+  let linearAx = 0;
+  let velocity = 0;
+  let position = 0;      // Normalized swing position [-1.0, 1.0]
+  let lastCol = -999;
+  let autoPhase = 0;
+  let lastTap = 0;
 
-      const airWaveScreen = document.getElementById("airWaveScreen");
-      const povCanvas = document.getElementById("povCanvas");
-      const povCtx = povCanvas.getContext("2d", { alpha: false });
-      const exitBtn = document.getElementById("exitBtn");
-      const waveHint = document.getElementById("waveHint");
+  // ── PREVIEW RENDERER ──
+  function renderPreview() {
+    const cols = state.columns;
+    const totalCols = Math.max(cols.length, 1);
+    const w = previewCanvas.clientWidth || 340;
+    const h = 54;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    previewCanvas.width = w * dpr;
+    previewCanvas.height = h * dpr;
+    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const previewCanvas = document.getElementById("previewCanvas");
-      const previewCtx = previewCanvas.getContext("2d");
-      const toastEl = document.getElementById("toast");
+    pCtx.fillStyle = '#000';
+    pCtx.fillRect(0, 0, w, h);
 
-      let toastTimer = null;
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
-      }
+    const stepY = h / ROWS;
+    const stepX = Math.min(stepY, (w - 8) / totalCols);
+    const radius = Math.max(1.2, stepX * 0.36);
+    const offsetX = (w - totalCols * stepX) / 2;
 
-      // =======================================================================
-      // 4. COMPOSER MINI PREVIEW RENDERER
-      // =======================================================================
-      let previewPhase = 0;
-      function resizePreview() {
-        const rect = previewCanvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        previewCanvas.width = Math.max(200, Math.floor(rect.width * dpr));
-        previewCanvas.height = Math.max(60, Math.floor(rect.height * dpr));
-        previewCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-
-      function renderPreviewLoop() {
-        if (!state.isAirWaveActive) {
-          const rect = previewCanvas.parentElement.getBoundingClientRect();
-          const w = rect.width;
-          const h = rect.height;
-          previewCtx.fillStyle = "#000000";
-          previewCtx.fillRect(0, 0, w, h);
-
-          const cols = state.columns;
-          const numCols = cols.length;
-          if (numCols > 0) {
-            previewPhase += 0.04;
-            const scanCol = Math.floor(((Math.sin(previewPhase) + 1) / 2) * (numCols - 1));
-            const maxW = w - 24;
-            const colStep = Math.min(4.2, maxW / numCols);
-            const totalW = numCols * colStep;
-            const startX = (w - totalW) / 2;
-            const rowStep = (h - 22) / 11;
-            const startY = 12;
-
-            for (let c = 0; c < numCols; c++) {
-              const dist = Math.abs(c - scanCol);
-              const intensity = Math.max(0.18, 1 - dist / 14);
-              const x = startX + c * colStep;
-              for (let r = 0; r < 12; r++) {
-                if (!cols[c][r]) continue;
-                const y = startY + r * rowStep;
-                previewCtx.fillStyle = state.ledColor;
-                previewCtx.globalAlpha = intensity;
-                previewCtx.beginPath();
-                previewCtx.arc(x, y, Math.max(1.2, colStep * 0.38), 0, Math.PI * 2);
-                previewCtx.fill();
-              }
-            }
-            previewCtx.globalAlpha = 1;
-            // Subtle vertical active-strip marker
-            const sx = startX + scanCol * colStep;
-            previewCtx.fillStyle = "rgba(255,255,255,0.18)";
-            previewCtx.fillRect(sx - 1, 6, 2, h - 12);
-          }
-        }
-        requestAnimationFrame(renderPreviewLoop);
-      }
-
-      // =======================================================================
-      // 5. FULL-SCREEN OLED AIR WAVE RENDERER (60fps+ Pure Black)
-      // =======================================================================
-      let viewW = window.innerWidth;
-      let viewH = window.innerHeight;
-
-      function resizePovCanvas() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        viewW = window.innerWidth;
-        viewH = window.innerHeight;
-        povCanvas.width = Math.floor(viewW * dpr);
-        povCanvas.height = Math.floor(viewH * dpr);
-        povCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-
-      function drawVerticalLedColumn(colData) {
-        // Pure OLED black clear
-        povCtx.fillStyle = "#000000";
-        povCtx.fillRect(0, 0, viewW, viewH);
-
-        if (!colData) return;
-
-        const centerX = viewW / 2;
-        const margin = Math.max(24, viewH * 0.08);
-        const usableH = viewH - margin * 2;
-        const spacing = usableH / 11;
-        const radius = Math.min(state.ledSize / 2, spacing * 0.48);
-
-        povCtx.save();
-        for (let r = 0; r < 12; r++) {
-          if (!colData[r]) continue;
-          const y = margin + r * spacing;
-
-          // Bright outer glow for dark-room visibility & long-exposure bloom
-          povCtx.shadowColor = state.ledColor;
-          povCtx.shadowBlur = radius * 1.4;
-          povCtx.fillStyle = state.ledColor;
-          povCtx.beginPath();
-          povCtx.arc(centerX, y, radius, 0, Math.PI * 2);
-          povCtx.fill();
-
-          // Hot white core for crisp human-eye POV contrast
-          povCtx.shadowBlur = 0;
-          povCtx.fillStyle = "#FFFFFF";
-          povCtx.beginPath();
-          povCtx.arc(centerX, y, radius * 0.42, 0, Math.PI * 2);
-          povCtx.fill();
-        }
-        povCtx.restore();
-      }
-
-      function startStroke(direction) {
-        const now = performance.now();
-        // Debounce to avoid double-triggering on a single shake
-        if (now - state.lastStrokeTime < 140) return;
-        state.lastStrokeTime = now;
-
-        state.sweepDir = state.bidirectional ? direction : 1;
-        state.currentCol = state.sweepDir === 1 ? 0 : state.columns.length - 1;
-        state.lastColTime = now;
-      }
-
-      function airWaveLoop(now) {
-        if (!state.isAirWaveActive) return;
-
-        const cols = state.columns;
-        const total = cols.length;
-
-        if (state.mode === "auto") {
-          if (now - state.lastColTime >= state.sweepSpeedMs) {
-            state.lastColTime = now;
-            if (state.currentCol === -1) {
-              state.currentCol = 0;
-              state.sweepDir = 1;
-            } else {
-              state.currentCol += state.sweepDir;
-              if (state.currentCol >= total) {
-                if (state.bidirectional) {
-                  state.sweepDir = -1;
-                  state.currentCol = total - 1;
-                } else {
-                  state.currentCol = 0;
-                }
-              } else if (state.currentCol < 0) {
-                state.sweepDir = 1;
-                state.currentCol = 0;
-              }
-            }
-          }
-          drawVerticalLedColumn(cols[state.currentCol] || null);
+    for (let c = 0; c < totalCols; c++) {
+      const colBits = cols[c] || 0;
+      for (let r = 0; r < ROWS; r++) {
+        const isOn = (colBits >> (ROWS - 1 - r)) & 1;
+        pCtx.beginPath();
+        pCtx.arc(offsetX + c * stepX + stepX / 2, r * stepY + stepY / 2, radius, 0, Math.PI * 2);
+        pCtx.fillStyle = isOn ? state.color : '#16161d';
+        if (isOn) {
+          pCtx.shadowColor = state.color;
+          pCtx.shadowBlur = 5;
         } else {
-          // Physical Sensor mode: advance through the triggered stroke at optimal speed
-          const stepMs = 11; // crisp ~11ms/col for natural hand wave speed
-          if (state.currentCol >= 0 && state.currentCol < total) {
-            drawVerticalLedColumn(cols[state.currentCol]);
-            if (now - state.lastColTime >= stepMs) {
-              state.lastColTime = now;
-              state.currentCol += state.sweepDir;
-              if (state.currentCol >= total || state.currentCol < 0) {
-                state.currentCol = -1;
-              }
-            }
-          } else {
-            // Between strokes: pure black (OLED off)
-            drawVerticalLedColumn(null);
-          }
+          pCtx.shadowBlur = 0;
         }
+        pCtx.fill();
+      }
+    }
+    pCtx.shadowBlur = 0;
+  }
 
-        requestAnimationFrame(airWaveLoop);
+  // ── SET LED STRIP COLUMN ──
+  function drawStrip(colIndex) {
+    if (colIndex === lastCol) return;
+    lastCol = colIndex;
+
+    const colBits = (colIndex >= 0 && colIndex < state.columns.length) ? state.columns[colIndex] : 0;
+    const glow = `0 0 18px ${state.color}, 0 0 6px ${state.color}`;
+
+    for (let r = 0; r < ROWS; r++) {
+      const isOn = (colBits >> (ROWS - 1 - r)) & 1;
+      const dot = ledDots[r];
+      if (isOn) {
+        dot.style.backgroundColor = state.color;
+        dot.style.boxShadow = glow;
+      } else {
+        dot.style.backgroundColor = '#000000';
+        dot.style.boxShadow = 'none';
+      }
+    }
+  }
+
+  // ── MOTION SENSOR LISTENER ──
+  function handleMotion(e) {
+    // Prefer gravity-free linear acceleration when available
+    if (e.acceleration && typeof e.acceleration.x === 'number' && e.acceleration.x !== null) {
+      linearAx = e.acceleration.x;
+    } else if (e.accelerationIncludingGravity && typeof e.accelerationIncludingGravity.x === 'number') {
+      rawAccelX = e.accelerationIncludingGravity.x;
+      // High-pass filter to remove static gravity component
+      gravityX = 0.85 * gravityX + 0.15 * rawAccelX;
+      linearAx = rawAccelX - gravityX;
+    }
+
+    // Deadzone to suppress resting sensor jitter
+    if (Math.abs(linearAx) < 0.35) {
+      linearAx = 0;
+    }
+  }
+
+  // ── REAL-TIME VELOCITY-LOCKED RENDER LOOP ──
+  function tick(now) {
+    if (!state.active) return;
+    if (!lastTime) lastTime = now;
+    const dt = Math.min((now - lastTime) / 1000, 0.05); // Clamp dt to 50ms max
+    lastTime = now;
+
+    const totalCols = state.columns.length;
+    let activeCol = -1;
+    let direction = 1;
+
+    if (state.mode === 'auto') {
+      // Smooth sine-like back-and-forth sweep for testing without sensors
+      const periodSec = state.autoSweepMs / 1000;
+      autoPhase += (dt / periodSec) * Math.PI;
+      position = -Math.cos(autoPhase); // [-1, 1]
+      velocity = Math.sin(autoPhase) * 2.0;
+      direction = velocity >= 0 ? 1 : -1;
+    } else {
+      // Integrate linear acceleration into velocity with friction damping
+      velocity += linearAx * state.sensitivity * dt;
+      velocity *= Math.pow(state.damping, dt * 60);
+
+      // Integrate velocity into spatial arc position [-1.0, 1.0]
+      position += velocity * dt * 1.4;
+
+      // Soft-clamp at swing edges and reset drift
+      if (position > 1.0) {
+        position = 1.0;
+        velocity *= 0.25;
+      } else if (position < -1.0) {
+        position = -1.0;
+        velocity *= 0.25;
       }
 
-      // =======================================================================
-      // 6. ACCELEROMETER (DeviceMotionEvent + iOS 13+ Permission)
-      // =======================================================================
-      function handleDeviceMotion(event) {
-        if (!state.isAirWaveActive || state.mode !== "sensor") return;
-
-        const acc = event.accelerationIncludingGravity || event.acceleration;
-        if (!acc || acc.x === null) return;
-
-        // Low-pass filter to isolate brisk horizontal waving strokes
-        state.smoothedAccelX = state.smoothedAccelX * 0.45 + acc.x * 0.55;
-        const ax = state.smoothedAccelX;
-        const thresh = state.sensitivity;
-
-        if (Math.abs(ax) >= thresh && !state.inStroke) {
-          state.inStroke = true;
-          const dir = ax > 0 ? 1 : -1;
-          startStroke(dir);
-        } else if (Math.abs(ax) < thresh * 0.45) {
-          state.inStroke = false;
-        }
+      // Gentle return toward center when hand pauses
+      if (Math.abs(linearAx) === 0 && Math.abs(velocity) < 0.18) {
+        position *= Math.pow(0.92, dt * 60);
       }
 
-      async function requestMotionPermissionIfNeeded() {
-        if (typeof DeviceMotionEvent === "undefined") {
-          sensorStatus.textContent = "Accelerometer not detected — switching to Auto-Sweep.";
-          return false;
-        }
+      direction = velocity >= 0 ? 1 : -1;
+    }
 
-        if (typeof DeviceMotionEvent.requestPermission === "function") {
-          try {
-            const res = await DeviceMotionEvent.requestPermission();
-            if (res === "granted") {
-              sensorStatus.textContent = "Motion sensor granted & ready!";
-              return true;
-            } else {
-              sensorStatus.textContent = "Permission denied — use Auto-Sweep mode.";
-              return false;
-            }
-          } catch (err) {
-            sensorStatus.textContent = "Motion permission blocked — use Auto-Sweep.";
-            return false;
-          }
-        }
+    // Map normalized position [-1, 1] -> [0, 1] progress across message
+    const isMoving = Math.abs(velocity) > 0.12 || state.mode === 'auto';
+    if (isMoving && totalCols > 0) {
+      let progress = (position + 1) * 0.5;
+      progress = Math.max(0, Math.min(0.9999, progress));
 
-        // Non-iOS browsers typically allow DeviceMotionEvent directly on HTTPS
-        sensorStatus.textContent = "Motion sensor ready (wave phone briskly).";
-        return true;
+      if (state.dirMode === 'oneway' && direction < 0) {
+        activeCol = -1; // Blank on return stroke
+      } else {
+        // Flip column index on return stroke so text reads left-to-right
+        activeCol = Math.floor(progress * totalCols);
       }
+    }
 
-      // =======================================================================
-      // 7. WAKE LOCK & FULLSCREEN MANAGEMENT
-      // =======================================================================
-      async function acquireWakeLock() {
-        if ("wakeLock" in navigator) {
-          try {
-            state.wakeLock = await navigator.wakeLock.request("screen");
-          } catch (e) {
-            // Silently ignore if unsupported/denied
-          }
+    drawStrip(activeCol);
+
+    if (state.showHud) {
+      debugHud.textContent =
+        `MODE: ${state.mode.toUpperCase()} (${state.dirMode})\n` +
+        `a_x : ${linearAx.toFixed(2)} m/s²\n` +
+        `v   : ${velocity.toFixed(2)}\n` +
+        `x   : ${position.toFixed(2)}\n` +
+        `col : ${activeCol} / ${totalCols}`;
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // ── LAUNCH / EXIT ──
+  async function launchPOV() {
+    // Request iOS 13+ DeviceMotion permission on user gesture
+    if (state.mode === 'sensor' && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') {
+          alert('Motion sensor permission denied. Switching to Auto-Sweep mode.');
+          setMode('auto');
         }
+      } catch (err) {
+        console.warn('Permission request error:', err);
       }
+    }
 
-      async function releaseWakeLock() {
-        if (state.wakeLock) {
-          try {
-            await state.wakeLock.release();
-          } catch (e) {}
-          state.wakeLock = null;
-        }
+    state.columns = textToColumns(state.text);
+    state.active = true;
+    velocity = 0;
+    position = -1;
+    lastCol = -999;
+    lastTime = 0;
+    autoPhase = 0;
+
+    debugHud.classList.toggle('visible', state.showHud);
+    povStage.classList.add('active');
+
+    // Fullscreen & Wake Lock (best effort)
+    try {
+      if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
       }
+    } catch (_) {}
 
-      async function enterFullscreen() {
-        const el = document.documentElement;
-        if (el.requestFullscreen) {
-          try {
-            await el.requestFullscreen();
-          } catch (e) {}
-        } else if (el.webkitRequestFullscreen) {
-          try {
-            el.webkitRequestFullscreen();
-          } catch (e) {}
-        }
+    try {
+      if ('wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen');
       }
+    } catch (_) {}
 
-      async function exitFullscreen() {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          try {
-            await document.exitFullscreen();
-          } catch (e) {}
-        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
-          try {
-            document.webkitExitFullscreen();
-          } catch (e) {}
-        }
+    if (state.mode === 'sensor') {
+      window.addEventListener('devicemotion', handleMotion, true);
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function exitPOV() {
+    state.active = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    window.removeEventListener('devicemotion', handleMotion, true);
+    povStage.classList.remove('active');
+    drawStrip(-1);
+
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  // ── UI EVENT BINDINGS ──
+  msgInput.addEventListener('input', () => {
+    state.text = msgInput.value;
+    charCount.textContent = msgInput.value.length;
+    state.columns = textToColumns(state.text);
+    renderPreview();
+  });
+
+  document.querySelectorAll('.sym-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (msgInput.value.length < 16) {
+        msgInput.value += btn.dataset.sym;
+        msgInput.dispatchEvent(new Event('input'));
       }
+    });
+  });
 
-      // =======================================================================
-      // 8. LAUNCH & EXIT AIR WAVE MODE
-      // =======================================================================
-      async function launchAirWave() {
-        if (!state.text.trim()) {
-          showToast("Please type a message first!");
-          return;
-        }
+  colorPicker.addEventListener('click', (e) => {
+    const swatch = e.target.closest('.swatch');
+    if (!swatch) return;
+    colorPicker.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    swatch.classList.add('active');
+    state.color = swatch.dataset.color;
+    renderPreview();
+  });
 
-        if (state.mode === "sensor") {
-          const ok = await requestMotionPermissionIfNeeded();
-          if (ok) {
-            window.addEventListener("devicemotion", handleDeviceMotion);
-            state.sensorActive = true;
-          } else {
-            // Automatic fallback so the user is never stuck
-            setMode("auto");
-            showToast("Sensor unavailable — running Auto-Sweep!");
-          }
-        }
+  function setMode(mode) {
+    state.mode = mode;
+    modeSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    speedWrap.style.display = mode === 'auto' ? 'flex' : 'none';
+  }
 
-        state.isAirWaveActive = true;
-        state.currentCol = 0;
-        state.sweepDir = 1;
-        state.lastColTime = performance.now();
+  modeSeg.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (btn) setMode(btn.dataset.mode);
+  });
 
-        airWaveScreen.classList.add("active");
-        resizePovCanvas();
-        await acquireWakeLock();
-        enterFullscreen();
+  dirSeg.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    dirSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.dirMode = btn.dataset.dir;
+  });
 
-        waveHint.classList.remove("hidden");
-        setTimeout(() => waveHint.classList.add("hidden"), 2800);
+  sensSlider.addEventListener('input', () => {
+    state.sensitivity = parseFloat(sensSlider.value);
+    sensVal.textContent = `${state.sensitivity.toFixed(1)}x`;
+  });
 
-        requestAnimationFrame(airWaveLoop);
-      }
+  dampSlider.addEventListener('input', () => {
+    state.damping = parseFloat(dampSlider.value);
+    dampVal.textContent = state.damping.toFixed(2);
+  });
 
-      async function exitAirWave() {
-        state.isAirWaveActive = false;
-        airWaveScreen.classList.remove("active");
-        if (state.sensorActive) {
-          window.removeEventListener("devicemotion", handleDeviceMotion);
-          state.sensorActive = false;
-        }
-        await releaseWakeLock();
-        await exitFullscreen();
-      }
+  speedSlider.addEventListener('input', () => {
+    state.autoSweepMs = parseInt(speedSlider.value, 10);
+    speedVal.textContent = `${state.autoSweepMs} ms`;
+  });
 
-      // Double-tap anywhere on pitch-black screen to exit
-      let lastTapTime = 0;
-      airWaveScreen.addEventListener("touchend", (e) => {
-        if (e.target === exitBtn) return;
-        const now = Date.now();
-        if (now - lastTapTime < 320) {
-          exitAirWave();
-        }
-        lastTapTime = now;
-      });
-      airWaveScreen.addEventListener("dblclick", (e) => {
-        if (e.target === exitBtn) return;
-        exitAirWave();
-      });
+  hudToggle.addEventListener('click', () => {
+    state.showHud = !state.showHud;
+    hudToggle.classList.toggle('on', state.showHud);
+    hudToggle.setAttribute('aria-checked', String(state.showHud));
+  });
 
-      exitBtn.addEventListener("click", exitAirWave);
+  launchBtn.addEventListener('click', launchPOV);
+  closePov.addEventListener('click', exitPOV);
 
-      // =======================================================================
-      // 9. COMPOSER EVENT WIRING
-      // =======================================================================
-      function updateMessage(val) {
-        state.text = val.toUpperCase().slice(0, 16);
-        textInput.value = state.text;
-        charCounter.textContent = `${state.text.length} / 16`;
-        state.columns = buildColumnsFromText(state.text);
-        colCountLabel.textContent = `${state.columns.length} cols`;
-      }
+  // Double-tap anywhere on the POV stage to exit
+  povStage.addEventListener('touchend', () => {
+    const now = Date.now();
+    if (now - lastTap < 320) exitPOV();
+    lastTap = now;
+  });
 
-      textInput.addEventListener("input", () => updateMessage(textInput.value));
-      clearBtn.addEventListener("click", () => updateMessage(""));
-
-      document.querySelectorAll(".icon-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const icon = btn.dataset.icon;
-          if (state.text.length < 16) {
-            updateMessage(state.text + icon);
-          } else {
-            showToast("Max 16 characters reached");
-          }
-        });
-      });
-
-      document.querySelectorAll(".color-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const col = btn.dataset.color;
-          const name = btn.dataset.name;
-          state.ledColor = col;
-          state.ledColorName = name;
-          colorLabel.textContent = name;
-          document.documentElement.style.setProperty("--accent", col);
-          document.documentElement.style.setProperty("--accent-soft", col + "28");
-          document.querySelectorAll(".color-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        });
-      });
-
-      function setMode(mode) {
-        state.mode = mode;
-        const isSensor = mode === "sensor";
-        modeSensorBtn.classList.toggle("active", isSensor);
-        modeAutoBtn.classList.toggle("active", !isSensor);
-        sensorControls.classList.toggle("hidden-section", !isSensor);
-        autoControls.classList.toggle("hidden-section", isSensor);
-      }
-
-      modeSensorBtn.addEventListener("click", () => setMode("sensor"));
-      modeAutoBtn.addEventListener("click", () => setMode("auto"));
-
-      ledSizeSlider.addEventListener("input", () => {
-        state.ledSize = parseInt(ledSizeSlider.value, 10);
-        ledSizeValue.textContent = `${state.ledSize} px`;
-      });
-
-      sensitivitySlider.addEventListener("input", () => {
-        state.sensitivity = parseFloat(sensitivitySlider.value);
-        const label = state.sensitivity <= 4.5 ? "High" : state.sensitivity >= 10 ? "Low" : "Medium";
-        sensitivityValue.textContent = `${label} (${state.sensitivity.toFixed(1)})`;
-      });
-
-      sweepSpeedSlider.addEventListener("input", () => {
-        state.sweepSpeedMs = parseInt(sweepSpeedSlider.value, 10);
-        sweepSpeedValue.textContent = `${state.sweepSpeedMs} ms`;
-      });
-
-      bidirectionalToggle.addEventListener("change", () => {
-        state.bidirectional = bidirectionalToggle.checked;
-      });
-
-      launchBtn.addEventListener("click", launchAirWave);
-
-      window.addEventListener("resize", () => {
-        resizePreview();
-        if (state.isAirWaveActive) resizePovCanvas();
-      });
-
-      // Re-acquire Wake Lock if user switches back to tab during Air Wave
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && state.isAirWaveActive) {
-          acquireWakeLock();
-        }
-      });
-
-      // Initialize
-      updateMessage(state.text);
-      resizePreview();
-      requestAnimationFrame(renderPreviewLoop);
-    })();
-  </script>
+  window.addEventListener('resize', renderPreview);
+  renderPreview();
+})();
+</script>
 </body>
 </html>
